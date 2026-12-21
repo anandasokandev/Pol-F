@@ -1,0 +1,452 @@
+"use client";
+
+import {
+  Archive,
+  Building2,
+  Check,
+  ChevronDown,
+  Eye,
+  Layers,
+  MoreHorizontal,
+  Pause,
+  Pencil,
+  Plus,
+  Search,
+} from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
+
+import { AccessDeniedCard } from "@/components/shared/access-denied-card";
+import { SuperAdminHeader } from "@/components/superadmin/superadmin-header";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PermissionGuard } from "@/features/auth/components/permission-guard";
+import {
+  useArchivePlan,
+  useCreatePlan,
+  usePlans,
+} from "@/features/superadmin/hooks/use-superadmin";
+import type { PlanStatus } from "@/features/superadmin/types/superadmin.types";
+
+type StatusTab = "All" | PlanStatus;
+
+function PlanStatusPill({ status }: { status: PlanStatus | string }) {
+  if (status === "Active") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        Active
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F6] px-3 py-1 text-xs font-semibold text-[#374151]">
+      <Pause className="h-3 w-3" aria-hidden="true" />
+      {status}
+    </span>
+  );
+}
+
+export function PlansView() {
+  const [activeTab, setActiveTab] = React.useState<StatusTab>("All");
+  const [search, setSearch] = React.useState("");
+  const [cycleFilter, setCycleFilter] = React.useState("Billing cycle");
+  const [statusFilter, setStatusFilter] = React.useState("Status");
+
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [planName, setPlanName] = React.useState("");
+  const [monthlyPrice, setMonthlyPrice] = React.useState("599");
+  const [yearlyPrice, setYearlyPrice] = React.useState("5990");
+
+  const effectiveStatus =
+    statusFilter !== "Status" ? statusFilter : activeTab !== "All" ? activeTab : undefined;
+
+  const plansQuery = usePlans({
+    search: search.trim() || undefined,
+    status: effectiveStatus,
+    billing_cycle: cycleFilter !== "Billing cycle" ? cycleFilter : undefined,
+  });
+
+  const createMutation = useCreatePlan();
+  const archiveMutation = useArchivePlan();
+
+  const counts = plansQuery.data?.counts ?? { All: 0, Active: 0, Archived: 0 };
+  const plans = plansQuery.data?.data ?? [];
+
+  const statusTabs: { id: StatusTab; label: string; count: number }[] = [
+    { id: "All", label: "All Plans", count: counts.All ?? 0 },
+    { id: "Active", label: "Active", count: counts.Active ?? 0 },
+    { id: "Archived", label: "Archived", count: counts.Archived ?? 0 },
+  ];
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!planName.trim()) return;
+    await createMutation.mutateAsync({
+      name: planName.trim(),
+      monthly_price: Number(monthlyPrice) || 0,
+      yearly_price: Number(yearlyPrice) || 0,
+    });
+    setPlanName("");
+    setCreateOpen(false);
+  };
+
+  return (
+    <PermissionGuard
+      requireSuperAdmin
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#F4F6F6] p-4">
+          <AccessDeniedCard />
+        </div>
+      }
+    >
+      <div className="min-h-screen w-full bg-[#F4F6F6] text-[#111827]">
+        <div className="w-full space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+          <SuperAdminHeader activeTab="plans" />
+
+          {/* Header & Actions */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+              Subscription Plans
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/superadmin/plans/enterprise"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+              >
+                <Building2 className="h-4 w-4 text-[#374151]" />
+                <span>Custom Enterprise Plan</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3B35]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Create Plan</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 3 Status Summary Pills */}
+          <div className="flex flex-wrap items-center gap-3">
+            {statusTabs.map((tab) => {
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setStatusFilter("Status");
+                  }}
+                  className={
+                    isSelected
+                      ? "inline-flex items-center gap-4 rounded-full bg-[#104D45] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors"
+                      : "inline-flex items-center gap-4 rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB]"
+                  }
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={
+                      isSelected
+                        ? "rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#111827]"
+                        : "rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-xs font-bold text-[#111827]"
+                    }
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search & Filters Bar */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search plans by name, features or limits"
+                aria-label="Search plans"
+                className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-4 pl-10 text-sm text-[#111827] placeholder:text-[#6B7280] focus:border-[#104D45] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-sm font-medium text-[#111827] hover:bg-white"
+                  >
+                    <span>{cycleFilter}</span>
+                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {["Billing cycle", "Monthly", "Yearly", "Custom"].map((cycle) => (
+                    <DropdownMenuItem key={cycle} onClick={() => setCycleFilter(cycle)}>
+                      {cycle}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-sm font-medium text-[#111827] hover:bg-white"
+                  >
+                    <span>{statusFilter}</span>
+                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {["Status", "Active", "Archived"].map((status) => (
+                    <DropdownMenuItem key={status} onClick={() => setStatusFilter(status)}>
+                      {status}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          {/* Plans Table */}
+          <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
+            {plansQuery.isLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="bg-[#F9FAFB] text-xs font-semibold text-[#374151]">
+                      <th className="rounded-l-lg px-4 py-3.5">Plan</th>
+                      <th className="px-4 py-3.5">Monthly</th>
+                      <th className="px-4 py-3.5">Yearly</th>
+                      <th className="px-4 py-3.5">Trial</th>
+                      <th className="px-4 py-3.5">Centres / Staff</th>
+                      <th className="px-4 py-3.5">Subscribers</th>
+                      <th className="px-4 py-3.5">Status</th>
+                      <th className="rounded-r-lg px-4 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {plans.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#6B7280]">
+                          No plans configured yet. Click &ldquo;Create Plan&rdquo; to add one.
+                        </td>
+                      </tr>
+                    ) : (
+                      plans.map((plan) => {
+                        const pct = Math.min(
+                          100,
+                          Math.round((plan.subscribers_count / Math.max(1, 100)) * 100)
+                        );
+                        return (
+                          <tr key={plan.id} className="transition-colors hover:bg-[#F9FAFB]">
+                            <td className="px-4 py-4">
+                              <Link
+                                href={`/superadmin/plans/${plan.slug}`}
+                                className="font-semibold text-[#111827] hover:text-[#104D45] hover:underline"
+                              >
+                                {plan.name}
+                              </Link>
+                            </td>
+                            <td className="px-4 py-4 text-[#111827]">
+                              {plan.is_custom ? (
+                                <span className="inline-flex rounded-full bg-[#F3F4F6] px-3 py-1 text-xs font-medium text-[#374151]">
+                                  Custom
+                                </span>
+                              ) : (
+                                `₹${Number(plan.monthly_price ?? 0).toLocaleString("en-IN")}`
+                              )}
+                            </td>
+                            <td className="px-4 py-4 text-[#111827]">
+                              {plan.is_custom ? (
+                                <span className="inline-flex rounded-full bg-[#F3F4F6] px-3 py-1 text-xs font-medium text-[#374151]">
+                                  Custom
+                                </span>
+                              ) : (
+                                `₹${Number(plan.yearly_price ?? 0).toLocaleString("en-IN")}`
+                              )}
+                            </td>
+                            <td className="px-4 py-4 text-[#374151]">
+                              {plan.trial_enabled ? `${plan.trial_days} days` : "No trial"}
+                            </td>
+                            <td className="px-4 py-4 text-[#374151]">
+                              {plan.is_custom
+                                ? "Custom"
+                                : `${plan.max_centres} / ${plan.max_staff}`}
+                            </td>
+                            <td className="px-4 py-4">
+                              <div className="font-semibold text-[#111827]">
+                                {plan.subscribers_count}
+                              </div>
+                              <div className="mt-1.5 h-2 w-28 overflow-hidden rounded-full bg-[#E5E7EB]">
+                                <div
+                                  className="h-full rounded-full bg-[#9AE643]"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </td>
+                            <td className="px-4 py-4">
+                              <PlanStatusPill status={plan.status} />
+                            </td>
+                            <td className="px-4 py-4">
+                              <div className="flex items-center justify-end gap-2">
+                                <Link
+                                  href={`/superadmin/plans/${plan.slug}`}
+                                  aria-label={`View ${plan.name} plan`}
+                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151] transition-colors hover:bg-[#E5E7EB]"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Link>
+
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <button
+                                      type="button"
+                                      aria-label={`More actions for ${plan.name}`}
+                                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151] transition-colors hover:bg-[#E5E7EB]"
+                                    >
+                                      <MoreHorizontal className="h-4 w-4" />
+                                    </button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end" className="w-52">
+                                    <DropdownMenuItem asChild>
+                                      <Link href={`/superadmin/plans/${plan.slug}`}>
+                                        <Eye className="h-4 w-4" /> View plan
+                                      </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                      <Link href={`/superadmin/plans/${plan.slug}`}>
+                                        <Pencil className="h-4 w-4" /> Edit plan
+                                      </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                      <Link href={`/superadmin/plans/${plan.slug}#modules`}>
+                                        <Layers className="h-4 w-4" /> Manage features &amp; limits
+                                      </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      onClick={() => archiveMutation.mutate(plan.id)}
+                                    >
+                                      <Archive className="h-4 w-4" /> Archive plan
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="mt-4 pt-2 text-xs font-medium text-[#6B7280]">
+              Showing {plans.length} {plans.length === 1 ? "plan" : "plans"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Create Plan Modal */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Plan</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreate} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="new_plan_name" className="text-sm font-medium">
+                Plan Name
+              </label>
+              <input
+                id="new_plan_name"
+                required
+                value={planName}
+                onChange={(e) => setPlanName(e.target.value)}
+                placeholder="Professional"
+                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label htmlFor="new_monthly_price" className="text-sm font-medium">
+                  Monthly Price (₹)
+                </label>
+                <input
+                  id="new_monthly_price"
+                  type="number"
+                  value={monthlyPrice}
+                  onChange={(e) => setMonthlyPrice(e.target.value)}
+                  className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="new_yearly_price" className="text-sm font-medium">
+                  Yearly Price (₹)
+                </label>
+                <input
+                  id="new_yearly_price"
+                  type="number"
+                  value={yearlyPrice}
+                  onChange={(e) => setYearlyPrice(e.target.value)}
+                  className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="h-10 rounded-lg border px-4 text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createMutation.isPending}
+                className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+              >
+                {createMutation.isPending ? "Creating..." : "Create Plan"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </PermissionGuard>
+  );
+}
