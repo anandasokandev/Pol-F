@@ -37,13 +37,13 @@ async function proxyRequest(
   }
 
   const body =
-    request.method !== "GET" && request.method !== "HEAD" ? await request.text() : undefined;
+    request.method !== "GET" && request.method !== "HEAD" ? await request.arrayBuffer() : undefined;
 
   try {
     const backendRes = await fetch(targetUrl, {
       method: request.method,
       headers,
-      body: body && body.length > 0 ? body : undefined,
+      body: body && body.byteLength > 0 ? body : undefined,
     });
 
     if (backendRes.status === 204) {

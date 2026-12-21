@@ -55,6 +55,7 @@ export function PlanEditView({ id }: { id: string }) {
   const plan = planQuery.data;
 
   const [planName, setPlanName] = React.useState("");
+  const [pricingModel, setPricingModel] = React.useState<"Flat" | "Per-Centre">("Flat");
   const [monthlyPrice, setMonthlyPrice] = React.useState("");
   const [yearlyPrice, setYearlyPrice] = React.useState("");
   const [freeTrial, setFreeTrial] = React.useState(true);
@@ -75,6 +76,7 @@ export function PlanEditView({ id }: { id: string }) {
   React.useEffect(() => {
     if (!plan) return;
     setPlanName(plan.name);
+    setPricingModel(plan.pricing_model ?? "Flat");
     setMonthlyPrice(plan.monthly_price ?? "");
     setYearlyPrice(plan.yearly_price ?? "");
     setFreeTrial(plan.trial_enabled);
@@ -101,6 +103,7 @@ export function PlanEditView({ id }: { id: string }) {
       id: plan.id,
       payload: {
         name: planName,
+        pricing_model: pricingModel,
         monthly_price: customPricing ? null : Number(monthlyPrice) || 0,
         yearly_price: customPricing ? null : Number(yearlyPrice) || 0,
         is_custom: customPricing,
@@ -203,6 +206,24 @@ export function PlanEditView({ id }: { id: string }) {
                         onChange={(e) => setPlanName(e.target.value)}
                         className="h-10 rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#111827] sm:col-span-8"
                       />
+                    </div>
+
+                    <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
+                      <label
+                        htmlFor="pricing_model"
+                        className="text-sm font-medium text-[#111827] sm:col-span-4"
+                      >
+                        Pricing model
+                      </label>
+                      <select
+                        id="pricing_model"
+                        value={pricingModel}
+                        onChange={(e) => setPricingModel(e.target.value as "Flat" | "Per-Centre")}
+                        className="h-10 rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#111827] sm:col-span-8"
+                      >
+                        <option value="Per-Centre">Per-Centre (₹ / centre)</option>
+                        <option value="Flat">Flat Rate (whole organisation)</option>
+                      </select>
                     </div>
 
                     <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">

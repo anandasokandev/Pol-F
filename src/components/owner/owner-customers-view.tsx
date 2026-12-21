@@ -15,7 +15,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  Receipt,
   Search,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -595,13 +594,9 @@ export function OwnerCustomersView() {
                                     <Car className="mr-2 h-4 w-4" />
                                     <span>Manage vehicles</span>
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => router.push("/owner/tests")}>
+                                  <DropdownMenuItem onClick={() => router.push("/desk/tests")}>
                                     <FileText className="mr-2 h-4 w-4" />
                                     <span>PUC test history</span>
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => router.push("/owner/billing")}>
-                                    <Receipt className="mr-2 h-4 w-4" />
-                                    <span>Payment history</span>
                                   </DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => openEditModal(c)}>
                                     <Bell className="mr-2 h-4 w-4" />

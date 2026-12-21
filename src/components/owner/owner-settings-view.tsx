@@ -10,10 +10,9 @@ import {
   CreditCard,
   Crown,
   Download,
-  FileText,
   IndianRupee,
   Laptop,
-  MoreHorizontal,
+  Loader2,
   Pencil,
   Plus,
   RefreshCw,
@@ -50,7 +49,11 @@ import {
   useOwnerSettings,
   useSaveOwnerSetting,
   useUpdateOwnerProfile,
+  useUploadBusinessLogo,
 } from "@/features/owner/hooks/use-owner";
+import { ownerService } from "@/features/owner/services/owner.service";
+import type { PincodePostOfficeItem } from "@/features/owner/types/owner.types";
+import { DEFAULT_SERVICE_RATES, type ServiceRateRow } from "@/features/owner/utils/service-rates";
 import { apiClient } from "@/lib/api-client";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -58,7 +61,6 @@ type OwnerSettingsSectionId =
   | "business-profile"
   | "service-rates"
   | "renewal-reminders"
-  | "billing-receipts"
   | "expense-categories"
   | "payment-methods"
   | "account-security"
@@ -92,12 +94,6 @@ const OWNER_SETTINGS_SECTIONS: SectionMeta[] = [
     icon: Bell,
   },
   {
-    id: "billing-receipts",
-    title: "Billing & Receipts",
-    description: "Receipt numbering, branding and tax configuration.",
-    icon: FileText,
-  },
-  {
     id: "expense-categories",
     title: "Expense Categories",
     description: "Manage expense categories for centre accounting.",
@@ -129,64 +125,12 @@ const OWNER_SETTINGS_SECTIONS: SectionMeta[] = [
   },
 ];
 
-interface ServiceRateRow {
-  id: string;
-  vehicleCategory: string;
-  fuelType: string;
-  bsStandard: string;
-  charge: number;
-  status: "Active" | "Inactive";
-}
-
 interface ExpenseCategoryRow {
   id: string;
   name: string;
   description: string;
   status: "Active" | "Inactive";
 }
-
-const DEFAULT_RATES: ServiceRateRow[] = [
-  {
-    id: "r1",
-    vehicleCategory: "Two Wheeler",
-    fuelType: "Petrol",
-    bsStandard: "BS IV & Above",
-    charge: 80,
-    status: "Active",
-  },
-  {
-    id: "r2",
-    vehicleCategory: "Car / LMV",
-    fuelType: "Petrol",
-    bsStandard: "BS IV & Above",
-    charge: 100,
-    status: "Active",
-  },
-  {
-    id: "r3",
-    vehicleCategory: "Car / LMV",
-    fuelType: "Diesel",
-    bsStandard: "BS IV & Above",
-    charge: 120,
-    status: "Active",
-  },
-  {
-    id: "r4",
-    vehicleCategory: "Three Wheeler",
-    fuelType: "CNG",
-    bsStandard: "BS IV & Above",
-    charge: 90,
-    status: "Active",
-  },
-  {
-    id: "r5",
-    vehicleCategory: "Heavy Vehicle",
-    fuelType: "Diesel",
-    bsStandard: "BS IV & Above",
-    charge: 150,
-    status: "Active",
-  },
-];
 
 const DEFAULT_CATEGORIES: ExpenseCategoryRow[] = [
   { id: "c1", name: "Rent", description: "Centre rent", status: "Active" },
@@ -243,6 +187,12 @@ export function OwnerSettingsView() {
   const settingsQuery = useOwnerSettings();
   const saveMutation = useSaveOwnerSetting();
   const updateProfileMutation = useUpdateOwnerProfile();
+  const uploadLogoMutation = useUploadBusinessLogo();
+
+  const logoInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [isLookingUpPin, setIsLookingUpPin] = React.useState(false);
+  const [pincodeError, setPincodeError] = React.useState<string | null>(null);
+  const [postOffices, setPostOffices] = React.useState<PincodePostOfficeItem[]>([]);
 
   const [formState, setFormState] = React.useState<Record<string, unknown>>({});
 
@@ -257,11 +207,12 @@ export function OwnerSettingsView() {
   const [newPassword, setNewPassword] = React.useState("");
   const [isChangingPassword, setIsChangingPassword] = React.useState(false);
 
-  // Add Rate modal
+  // Add / Edit Rate modal
   const [isAddRateOpen, setIsAddRateOpen] = React.useState(false);
+  const [editingRateId, setEditingRateId] = React.useState<string | null>(null);
   const [rateVehicle, setRateVehicle] = React.useState("Car / LMV");
   const [rateFuel, setRateFuel] = React.useState("Petrol");
-  const [rateBs, setRateBs] = React.useState("BS IV & Above");
+  const [rateBs, setRateBs] = React.useState("All BS Norms");
   const [rateCharge, setRateCharge] = React.useState("100");
 
   // Expense Category search / modal
@@ -270,11 +221,13 @@ export function OwnerSettingsView() {
     "ALL"
   );
   const [isAddCatOpen, setIsAddCatOpen] = React.useState(false);
+  const [editingCatId, setEditingCatId] = React.useState<string | null>(null);
   const [newCatName, setNewCatName] = React.useState("");
   const [newCatDesc, setNewCatDesc] = React.useState("");
 
   // Data & Export checkboxes
   const [exportTypes, setExportTypes] = React.useState<string[]>(["PUC Records", "Renewals"]);
+  const [isExporting, setIsExporting] = React.useState(false);
 
   React.useEffect(() => {
     if (!isSessionLoading && user?.is_superadmin) {
@@ -322,6 +275,184 @@ export function OwnerSettingsView() {
       sectionKey: selectedId,
       data: overrideData ?? formState,
     });
+  };
+
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const uploaded = await uploadLogoMutation.mutateAsync(file);
+    setFormState((p) => ({ ...p, logoUrl: uploaded.logo_url }));
+  };
+
+  const handlePincodeChange = async (rawValue: string) => {
+    const cleanPin = rawValue.replace(/\D/g, "").slice(0, 6);
+    setFormState((p) => ({ ...p, pinCode: cleanPin }));
+    setPincodeError(null);
+
+    if (cleanPin.length < 6) {
+      setPostOffices([]);
+      return;
+    }
+
+    setIsLookingUpPin(true);
+    try {
+      const result = await ownerService.lookupPincode(cleanPin);
+      setPostOffices(result.post_offices);
+      const primary = result.post_offices[0];
+      const suggestedAddress = primary
+        ? `${primary.name}${primary.block ? `, ${primary.block}` : ""}`
+        : "";
+      setFormState((p) => ({
+        ...p,
+        pinCode: cleanPin,
+        city: result.city,
+        state: result.state,
+        address:
+          typeof p.address === "string" && p.address.trim().length > 0
+            ? p.address
+            : suggestedAddress,
+      }));
+    } catch (err) {
+      setPostOffices([]);
+      setPincodeError(err instanceof Error ? err.message : "PIN code lookup failed.");
+    } finally {
+      setIsLookingUpPin(false);
+    }
+  };
+
+  const handleExportRecords = async () => {
+    if (exportTypes.length === 0) {
+      toast.error("Select at least one record type to export.");
+      return;
+    }
+    setIsExporting(true);
+    try {
+      const downloadCsv = (
+        filename: string,
+        headers: string[],
+        rows: Array<Array<string | number>>
+      ) => {
+        const csv = [
+          headers.join(","),
+          ...rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")),
+        ].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const stamp = new Date().toISOString().slice(0, 10);
+
+      if (exportTypes.includes("PUC Records")) {
+        const res = await ownerService.listPucRecords({ page: 1, page_size: 500 });
+        downloadCsv(
+          `puc-records-${stamp}.csv`,
+          [
+            "RC Number",
+            "Customer",
+            "Phone",
+            "Vehicle Type",
+            "Fuel",
+            "BS Norm",
+            "Centre",
+            "Fee",
+            "Status",
+            "Tested At",
+            "Valid Until",
+          ],
+          res.items.map((r) => [
+            r.rc_number,
+            r.customer_name,
+            r.customer_phone,
+            r.vehicle_type,
+            r.fuel_type ?? "",
+            r.bs_norm,
+            r.centre_name,
+            r.test_fee,
+            r.status,
+            r.tested_at,
+            r.valid_until ?? "",
+          ])
+        );
+      }
+
+      if (exportTypes.includes("Renewals")) {
+        const res = await ownerService.listRenewals({ page: 1, page_size: 500 });
+        downloadCsv(
+          `puc-renewals-${stamp}.csv`,
+          [
+            "RC Number",
+            "Customer",
+            "Phone",
+            "Vehicle Type",
+            "Centre",
+            "Expiry Date",
+            "Follow-up Status",
+          ],
+          res.items.map((r) => [
+            r.rc_number,
+            r.customer_name,
+            r.customer_phone,
+            r.vehicle_type,
+            r.centre_name,
+            r.expiry_date ?? "",
+            r.followup_status,
+          ])
+        );
+      }
+
+      if (exportTypes.includes("Income & Expenses")) {
+        const res = await ownerService.getFinanceOverview({});
+        downloadCsv(
+          `income-expenses-${stamp}.csv`,
+          ["Type", "Category", "Description", "Centre", "Payment Mode", "Amount", "Date"],
+          res.transactions.map((t) => [
+            t.tx_type,
+            t.category,
+            t.description,
+            t.centre_name,
+            t.payment_mode,
+            t.amount,
+            t.occurred_at,
+          ])
+        );
+      }
+
+      if (exportTypes.includes("Staff")) {
+        const res = await ownerService.listStaff({});
+        downloadCsv(
+          `staff-${stamp}.csv`,
+          ["Name", "Phone", "Role", "Status", "Centres"],
+          res.items.map((s) => [
+            s.name,
+            s.phone,
+            s.role,
+            s.status,
+            s.assigned_centres.map((c) => c.name).join(" | "),
+          ])
+        );
+      }
+
+      if (exportTypes.includes("Centres")) {
+        const res = await ownerService.listCentres({});
+        downloadCsv(
+          `centres-${stamp}.csv`,
+          ["Code", "Name", "District", "Status", "Staff Count"],
+          res.items.map((c) => [c.code, c.name, c.district, c.status, c.staff_count])
+        );
+      }
+
+      toast.success(`Exported ${exportTypes.join(", ")} CSV.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to export records.");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -379,9 +510,45 @@ export function OwnerSettingsView() {
   const centres = settingsQuery.data?.centres ?? [];
   const sub = settingsQuery.data?.subscription ?? null;
 
-  const rates: ServiceRateRow[] = Array.isArray(formState.rates)
-    ? (formState.rates as ServiceRateRow[])
-    : DEFAULT_RATES;
+  const selectedRateCentreId = (formState.centreId as string) || "default";
+  const orgRates: ServiceRateRow[] =
+    Array.isArray(formState.rates) && formState.rates.length > 0
+      ? (formState.rates as ServiceRateRow[])
+      : DEFAULT_SERVICE_RATES;
+  const centreRatesMap =
+    (formState.centreRates as Record<string, ServiceRateRow[]> | undefined) ?? {};
+  const useOrgDefaultsByCentre =
+    (formState.useOrgDefaultsByCentre as Record<string, boolean> | undefined) ?? {};
+  const isCentreUsingOrgDefaults =
+    selectedRateCentreId === "default"
+      ? true
+      : (useOrgDefaultsByCentre[selectedRateCentreId] ?? true);
+  const rates: ServiceRateRow[] =
+    selectedRateCentreId !== "default" && !isCentreUsingOrgDefaults
+      ? (centreRatesMap[selectedRateCentreId] ?? orgRates)
+      : orgRates;
+
+  const persistRatesForSelection = (updatedRates: ServiceRateRow[]) => {
+    if (selectedRateCentreId === "default") {
+      const next = { ...formState, rates: updatedRates };
+      setFormState(next);
+      void handleSaveSection(next);
+      return;
+    }
+    const next = {
+      ...formState,
+      centreRates: {
+        ...centreRatesMap,
+        [selectedRateCentreId]: updatedRates,
+      },
+      useOrgDefaultsByCentre: {
+        ...useOrgDefaultsByCentre,
+        [selectedRateCentreId]: false,
+      },
+    };
+    setFormState(next);
+    void handleSaveSection(next);
+  };
 
   const categories: ExpenseCategoryRow[] = Array.isArray(formState.categories)
     ? (formState.categories as ExpenseCategoryRow[])
@@ -499,16 +666,37 @@ export function OwnerSettingsView() {
                   <h2 className="text-2xl font-bold text-[#111827]">Business Profile</h2>
 
                   <div className="flex items-center gap-4">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E5F9D4]">
-                      <Settings className="h-7 w-7 text-[#9EE647]" />
+                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-[#E5F9D4]">
+                      {typeof formState.logoUrl === "string" && formState.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={formState.logoUrl}
+                          alt="Business logo"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Settings className="h-7 w-7 text-[#9EE647]" />
+                      )}
                     </div>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      onChange={(e) => void handleLogoFileChange(e)}
+                      className="hidden"
+                    />
                     <button
                       type="button"
-                      onClick={() => toast.info("Logo upload will be supported soon.")}
-                      className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
+                      disabled={uploadLogoMutation.isPending}
+                      onClick={() => logoInputRef.current?.click()}
+                      className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB] disabled:opacity-60"
                     >
-                      <Upload className="h-4 w-4 text-[#4B5563]" />
-                      <span>Change Logo</span>
+                      {uploadLogoMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[#4B5563]" />
+                      ) : (
+                        <Upload className="h-4 w-4 text-[#4B5563]" />
+                      )}
+                      <span>{uploadLogoMutation.isPending ? "Uploading..." : "Change Logo"}</span>
                     </button>
                   </div>
 
@@ -557,22 +745,31 @@ export function OwnerSettingsView() {
                         className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
                       />
                     </div>
-
-                    <div className="sm:col-span-2">
-                      <label className="mb-1.5 block text-xs font-medium text-[#374151]">
-                        Address
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={(formState.address as string) ?? ""}
-                        onChange={(e) => setFormState((p) => ({ ...p, address: e.target.value }))}
-                        placeholder="Enter business address"
-                        className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                      />
-                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[#374151]">
+                        PIN Code
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={(formState.pinCode as string) ?? ""}
+                          onChange={(e) => void handlePincodeChange(e.target.value)}
+                          placeholder="685584"
+                          className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 pr-9 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                        />
+                        {isLookingUpPin ? (
+                          <Loader2 className="absolute top-3 right-3 h-4 w-4 animate-spin text-[#104D45]" />
+                        ) : null}
+                      </div>
+                      {pincodeError ? (
+                        <p className="mt-1 text-xs text-red-600">{pincodeError}</p>
+                      ) : null}
+                    </div>
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[#374151]">
                         City
@@ -596,18 +793,50 @@ export function OwnerSettingsView() {
                         className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
                       />
                     </div>
+                  </div>
+
+                  {postOffices.length > 0 ? (
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[#374151]">
-                        PIN Code
+                        Post Office / Area
                       </label>
-                      <input
-                        type="text"
-                        value={(formState.pinCode as string) ?? ""}
-                        onChange={(e) => setFormState((p) => ({ ...p, pinCode: e.target.value }))}
-                        placeholder="685584"
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          const selectedPo = postOffices.find((po) => po.name === e.target.value);
+                          if (!selectedPo) return;
+                          const area = `${selectedPo.name}${selectedPo.block ? `, ${selectedPo.block}` : ""}`;
+                          setFormState((p) => ({
+                            ...p,
+                            address: area,
+                            city: selectedPo.district,
+                            state: selectedPo.state,
+                          }));
+                        }}
                         className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                      />
+                      >
+                        <option value="">Select post office to fill address...</option>
+                        {postOffices.map((po) => (
+                          <option key={po.name} value={po.name}>
+                            {po.name}
+                            {po.block ? ` (${po.block})` : ""}
+                          </option>
+                        ))}
+                      </select>
                     </div>
+                  ) : null}
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[#374151]">
+                      Address
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={(formState.address as string) ?? ""}
+                      onChange={(e) => setFormState((p) => ({ ...p, address: e.target.value }))}
+                      placeholder="Enter business address"
+                      className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                    />
                   </div>
 
                   <div className="flex justify-end pt-2">
@@ -630,7 +859,14 @@ export function OwnerSettingsView() {
                     <h2 className="text-2xl font-bold text-[#111827]">Service Rates</h2>
                     <button
                       type="button"
-                      onClick={() => setIsAddRateOpen(true)}
+                      onClick={() => {
+                        setEditingRateId(null);
+                        setRateVehicle("Car / LMV");
+                        setRateFuel("Petrol");
+                        setRateBs("All BS Norms");
+                        setRateCharge("100");
+                        setIsAddRateOpen(true);
+                      }}
                       className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0D4039]"
                     >
                       <Plus className="h-4 w-4" />
@@ -638,24 +874,31 @@ export function OwnerSettingsView() {
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-medium text-[#374151]">Centre</span>
-                    <select
-                      value={(formState.centreId as string) ?? "default"}
-                      onChange={(e) => setFormState((p) => ({ ...p, centreId: e.target.value }))}
-                      className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm text-[#111827] outline-none focus:border-[#104D45]"
-                    >
-                      <option value="default">Organisation Default</option>
-                      {centres.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-medium text-[#374151]">Centre</span>
+                      <select
+                        value={selectedRateCentreId}
+                        onChange={(e) => setFormState((p) => ({ ...p, centreId: e.target.value }))}
+                        className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm text-[#111827] outline-none focus:border-[#104D45]"
+                      >
+                        <option value="default">Organisation Default</option>
+                        {centres.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {selectedRateCentreId !== "default" && isCentreUsingOrgDefaults ? (
+                      <span className="rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-medium text-[#166534]">
+                        Using Organisation Default Rates
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-left text-sm">
+                    <table className="w-full min-w-[680px] text-left text-sm">
                       <thead>
                         <tr className="rounded-xl bg-[#F3F4F6]/80 text-xs font-semibold text-[#374151]">
                           <th className="rounded-l-xl px-4 py-3">Vehicle Category</th>
@@ -688,29 +931,40 @@ export function OwnerSettingsView() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const updated = rates.map((item) =>
-                                    item.id === r.id
-                                      ? {
-                                          ...item,
-                                          status:
-                                            item.status === "Active"
-                                              ? ("Inactive" as const)
-                                              : ("Active" as const),
-                                        }
-                                      : item
-                                  );
-                                  const next = { ...formState, rates: updated };
-                                  setFormState(next);
-                                  void handleSaveSection(next);
-                                }}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F4F6]"
-                                title="Toggle active status"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <ToggleSwitch
+                                  checked={r.status === "Active"}
+                                  onChange={(checked) => {
+                                    const updated = rates.map((item) =>
+                                      item.id === r.id
+                                        ? {
+                                            ...item,
+                                            status: checked
+                                              ? ("Active" as const)
+                                              : ("Inactive" as const),
+                                          }
+                                        : item
+                                    );
+                                    persistRatesForSelection(updated);
+                                  }}
+                                  label={`Toggle ${r.vehicleCategory} ${r.fuelType}`}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingRateId(r.id);
+                                    setRateVehicle(r.vehicleCategory);
+                                    setRateFuel(r.fuelType);
+                                    setRateBs(r.bsStandard);
+                                    setRateCharge(String(r.charge));
+                                    setIsAddRateOpen(true);
+                                  }}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F4F6]"
+                                  title="Edit rate"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -718,24 +972,39 @@ export function OwnerSettingsView() {
                     </table>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-[#F3F4F6] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F3F4F6] pt-4">
                     <span className="text-xs text-[#6B7280] italic">
-                      Rates apply to new PUC entries
+                      Active rates auto-fill Test Fee in New PUC Entry
                     </span>
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-[#111827]">
-                        Use organisation default rates
-                      </span>
-                      <ToggleSwitch
-                        checked={Boolean(formState.useOrgDefaults ?? true)}
-                        onChange={(val) => {
-                          const next = { ...formState, useOrgDefaults: val };
-                          setFormState(next);
-                          void handleSaveSection(next);
-                        }}
-                        label="Use organisation default rates"
-                      />
-                    </div>
+                    {selectedRateCentreId !== "default" ? (
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-medium text-[#111827]">
+                          Use organisation default rates
+                        </span>
+                        <ToggleSwitch
+                          checked={isCentreUsingOrgDefaults}
+                          onChange={(val) => {
+                            const next = {
+                              ...formState,
+                              useOrgDefaultsByCentre: {
+                                ...useOrgDefaultsByCentre,
+                                [selectedRateCentreId]: val,
+                              },
+                              centreRates: val
+                                ? centreRatesMap
+                                : {
+                                    ...centreRatesMap,
+                                    [selectedRateCentreId]:
+                                      centreRatesMap[selectedRateCentreId] ?? orgRates,
+                                  },
+                            };
+                            setFormState(next);
+                            void handleSaveSection(next);
+                          }}
+                          label="Use organisation default rates"
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               ) : null}
@@ -861,131 +1130,19 @@ export function OwnerSettingsView() {
                 </div>
               ) : null}
 
-              {/* 4. Billing & Receipts */}
-              {selectedId === "billing-receipts" ? (
-                <div className="space-y-5">
-                  <h2 className="text-2xl font-bold text-[#111827]">Billing &amp; Receipts</h2>
-
-                  <div className="space-y-3 rounded-2xl border border-[#E5E7EB] p-4">
-                    <div className="text-sm font-bold text-[#111827]">Receipt Numbering</div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                      <div>
-                        <label className="mb-1 block text-xs text-[#6B7280]">Prefix</label>
-                        <input
-                          type="text"
-                          value={(formState.prefix as string) ?? "PUC-"}
-                          onChange={(e) => setFormState((p) => ({ ...p, prefix: e.target.value }))}
-                          className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs text-[#6B7280]">Next number</label>
-                        <input
-                          type="text"
-                          value={(formState.nextNumber as string) ?? "001249"}
-                          onChange={(e) =>
-                            setFormState((p) => ({ ...p, nextNumber: e.target.value }))
-                          }
-                          className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs text-[#6B7280]">Preview</label>
-                        <div className="flex h-10 items-center rounded-xl bg-[#E5F9D4] px-3 text-sm font-bold text-[#166534]">
-                          {`${(formState.prefix as string) ?? "PUC-"}${(formState.nextNumber as string) ?? "001249"}`}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs text-[#6B7280]">Numbering scope</label>
-                        <select
-                          value={(formState.scope as string) ?? "Per centre"}
-                          onChange={(e) => setFormState((p) => ({ ...p, scope: e.target.value }))}
-                          className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
-                        >
-                          <option value="Per centre">Per centre</option>
-                          <option value="Organisation-wide">Organisation-wide</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 rounded-2xl border border-[#E5E7EB] p-4">
-                    <div className="text-sm font-bold text-[#111827]">Receipt Branding</div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-[#374151]">Show business logo</span>
-                      <ToggleSwitch
-                        checked={Boolean(formState.showLogo ?? true)}
-                        onChange={(val) => setFormState((p) => ({ ...p, showLogo: val }))}
-                        label="Show business logo"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-[#6B7280]">
-                        Footer note (printed on receipt)
-                      </label>
-                      <input
-                        type="text"
-                        value={(formState.footerNote as string) ?? "Thank you for visiting!"}
-                        onChange={(e) =>
-                          setFormState((p) => ({ ...p, footerNote: e.target.value }))
-                        }
-                        className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 rounded-2xl border border-[#E5E7EB] p-4">
-                    <div className="text-sm font-bold text-[#111827]">Tax Settings</div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                      <div className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2">
-                        <span className="text-sm text-[#374151]">Apply tax</span>
-                        <ToggleSwitch
-                          checked={Boolean(formState.applyTax ?? false)}
-                          onChange={(val) => setFormState((p) => ({ ...p, applyTax: val }))}
-                          label="Apply tax"
-                        />
-                      </div>
-                      <input
-                        type="text"
-                        value={(formState.gstin as string) ?? ""}
-                        onChange={(e) => setFormState((p) => ({ ...p, gstin: e.target.value }))}
-                        placeholder="GSTIN (optional)"
-                        className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
-                      />
-                      <select
-                        value={(formState.taxRate as string) ?? "0%"}
-                        onChange={(e) => setFormState((p) => ({ ...p, taxRate: e.target.value }))}
-                        className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
-                      >
-                        <option value="0%">0%</option>
-                        <option value="5%">5%</option>
-                        <option value="12%">12%</option>
-                        <option value="18%">18%</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end gap-2.5">
-                    <button
-                      type="button"
-                      disabled={saveMutation.isPending}
-                      onClick={() => void handleSaveSection()}
-                      className="h-10 rounded-full bg-[#104D45] px-6 text-sm font-semibold text-white hover:bg-[#0D4039] disabled:opacity-60"
-                    >
-                      {saveMutation.isPending ? "Saving..." : "Save Changes"}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              {/* 5. Expense Categories */}
+              {/* 4. Expense Categories */}
               {selectedId === "expense-categories" ? (
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-2xl font-bold text-[#111827]">Expense Categories</h2>
                     <button
                       type="button"
-                      onClick={() => setIsAddCatOpen(true)}
+                      onClick={() => {
+                        setEditingCatId(null);
+                        setNewCatName("");
+                        setNewCatDesc("");
+                        setIsAddCatOpen(true);
+                      }}
                       className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0D4039]"
                     >
                       <Plus className="h-4 w-4" />
@@ -1057,28 +1214,40 @@ export function OwnerSettingsView() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const updated = categories.map((item) =>
-                                    item.id === cat.id
-                                      ? {
-                                          ...item,
-                                          status:
-                                            item.status === "Active"
-                                              ? ("Inactive" as const)
-                                              : ("Active" as const),
-                                        }
-                                      : item
-                                  );
-                                  const next = { ...formState, categories: updated };
-                                  setFormState(next);
-                                  void handleSaveSection(next);
-                                }}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F4F6]"
-                              >
-                                <MoreHorizontal className="h-4 w-4" />
-                              </button>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <ToggleSwitch
+                                  checked={cat.status === "Active"}
+                                  onChange={(checked) => {
+                                    const updated = categories.map((item) =>
+                                      item.id === cat.id
+                                        ? {
+                                            ...item,
+                                            status: checked
+                                              ? ("Active" as const)
+                                              : ("Inactive" as const),
+                                          }
+                                        : item
+                                    );
+                                    const next = { ...formState, categories: updated };
+                                    setFormState(next);
+                                    void handleSaveSection(next);
+                                  }}
+                                  label={`Toggle ${cat.name}`}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCatId(cat.id);
+                                    setNewCatName(cat.name);
+                                    setNewCatDesc(cat.description);
+                                    setIsAddCatOpen(true);
+                                  }}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F4F6]"
+                                  title="Edit category"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -1367,43 +1536,37 @@ export function OwnerSettingsView() {
                   <div className="space-y-4 rounded-2xl border border-[#E5E7EB] p-4">
                     <div className="text-sm font-bold text-[#111827]">Export records</div>
                     <div className="flex flex-wrap gap-4">
-                      {[
-                        "PUC Records",
-                        "Renewals",
-                        "Billing",
-                        "Income & Expenses",
-                        "Staff",
-                        "Centres",
-                      ].map((label) => (
-                        <label
-                          key={label}
-                          className="flex cursor-pointer items-center gap-2 text-sm text-[#111827]"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={exportTypes.includes(label)}
-                            onChange={() =>
-                              setExportTypes((prev) =>
-                                prev.includes(label)
-                                  ? prev.filter((item) => item !== label)
-                                  : [...prev, label]
-                              )
-                            }
-                            className="h-4 w-4 rounded border-[#D1D5DB]"
-                          />
-                          <span>{label}</span>
-                        </label>
-                      ))}
+                      {["PUC Records", "Renewals", "Income & Expenses", "Staff", "Centres"].map(
+                        (label) => (
+                          <label
+                            key={label}
+                            className="flex cursor-pointer items-center gap-2 text-sm text-[#111827]"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={exportTypes.includes(label)}
+                              onChange={() =>
+                                setExportTypes((prev) =>
+                                  prev.includes(label)
+                                    ? prev.filter((item) => item !== label)
+                                    : [...prev, label]
+                                )
+                              }
+                              className="h-4 w-4 rounded border-[#D1D5DB]"
+                            />
+                            <span>{label}</span>
+                          </label>
+                        )
+                      )}
                     </div>
                     <div className="flex justify-end">
                       <button
                         type="button"
-                        onClick={() =>
-                          toast.success(`Exported ${exportTypes.join(", ") || "selected"} data.`)
-                        }
-                        className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0D4039]"
+                        disabled={isExporting}
+                        onClick={() => void handleExportRecords()}
+                        className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0D4039] disabled:opacity-60"
                       >
-                        Export Records
+                        {isExporting ? "Exporting..." : "Export Records"}
                       </button>
                     </div>
                   </div>
@@ -1430,78 +1593,133 @@ export function OwnerSettingsView() {
         </div>
       </div>
 
-      {/* Add Service Rate Modal */}
-      <Dialog open={isAddRateOpen} onOpenChange={setIsAddRateOpen}>
+      {/* Add / Edit Service Rate Modal */}
+      <Dialog
+        open={isAddRateOpen}
+        onOpenChange={(open) => {
+          setIsAddRateOpen(open);
+          if (!open) setEditingRateId(null);
+        }}
+      >
         <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle>Add Service Rate</DialogTitle>
-            <DialogDescription>Configure charge for a vehicle and fuel category.</DialogDescription>
+            <DialogTitle>{editingRateId ? "Edit Service Rate" : "Add Service Rate"}</DialogTitle>
+            <DialogDescription>
+              Configure PUC service charge for a vehicle and fuel category.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <input
-              type="text"
-              value={rateVehicle}
-              onChange={(e) => setRateVehicle(e.target.value)}
-              placeholder="Vehicle Category"
-              className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm"
-            />
-            <input
-              type="text"
-              value={rateFuel}
-              onChange={(e) => setRateFuel(e.target.value)}
-              placeholder="Fuel Type"
-              className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm"
-            />
-            <input
-              type="text"
-              value={rateBs}
-              onChange={(e) => setRateBs(e.target.value)}
-              placeholder="BS Standard"
-              className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm"
-            />
-            <input
-              type="number"
-              min="1"
-              value={rateCharge}
-              onChange={(e) => setRateCharge(e.target.value)}
-              placeholder="Charge (₹)"
-              className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm"
-            />
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Vehicle Category
+              </label>
+              <select
+                value={rateVehicle}
+                onChange={(e) => setRateVehicle(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm"
+              >
+                <option value="Two Wheeler">Two Wheeler</option>
+                <option value="Three Wheeler">Three Wheeler</option>
+                <option value="Car / LMV">Car / LMV</option>
+                <option value="Light Commercial Vehicle">Light Commercial Vehicle</option>
+                <option value="Heavy Vehicle">Heavy Vehicle</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">Fuel Type</label>
+              <select
+                value={rateFuel}
+                onChange={(e) => setRateFuel(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm"
+              >
+                <option value="Petrol">Petrol</option>
+                <option value="Diesel">Diesel</option>
+                <option value="CNG">CNG</option>
+                <option value="LPG">LPG</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">BS Standard</label>
+              <select
+                value={rateBs}
+                onChange={(e) => setRateBs(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm"
+              >
+                <option value="All BS Norms">All BS Norms</option>
+                <option value="BS VI">BS VI</option>
+                <option value="BS IV">BS IV</option>
+                <option value="BS III">BS III</option>
+                <option value="BS II">BS II</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">Charge (₹)</label>
+              <input
+                type="number"
+                min="0"
+                value={rateCharge}
+                onChange={(e) => setRateCharge(e.target.value)}
+                placeholder="Charge (₹)"
+                className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm"
+              />
+            </div>
           </div>
           <DialogFooter>
             <button
               type="button"
               onClick={() => {
-                const updated: ServiceRateRow[] = [
-                  ...rates,
-                  {
-                    id: `r-${Date.now()}`,
-                    vehicleCategory: rateVehicle,
-                    fuelType: rateFuel,
-                    bsStandard: rateBs,
-                    charge: Number(rateCharge) || 100,
-                    status: "Active",
-                  },
-                ];
-                const next = { ...formState, rates: updated };
-                setFormState(next);
-                void handleSaveSection(next);
+                const parsedCharge = Math.max(0, Number(rateCharge) || 0);
+                const updated: ServiceRateRow[] = editingRateId
+                  ? rates.map((item) =>
+                      item.id === editingRateId
+                        ? {
+                            ...item,
+                            vehicleCategory: rateVehicle,
+                            fuelType: rateFuel,
+                            bsStandard: rateBs,
+                            charge: parsedCharge,
+                          }
+                        : item
+                    )
+                  : [
+                      ...rates,
+                      {
+                        id: `r-${Date.now()}`,
+                        vehicleCategory: rateVehicle,
+                        fuelType: rateFuel,
+                        bsStandard: rateBs,
+                        charge: parsedCharge,
+                        status: "Active",
+                      },
+                    ];
+                persistRatesForSelection(updated);
+                setEditingRateId(null);
                 setIsAddRateOpen(false);
               }}
               className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white"
             >
-              Save Rate
+              {editingRateId ? "Update Rate" : "Save Rate"}
             </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Add Expense Category Modal */}
-      <Dialog open={isAddCatOpen} onOpenChange={setIsAddCatOpen}>
+      {/* Add / Edit Expense Category Modal */}
+      <Dialog
+        open={isAddCatOpen}
+        onOpenChange={(open) => {
+          setIsAddCatOpen(open);
+          if (!open) setEditingCatId(null);
+        }}
+      >
         <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle>Add Expense Category</DialogTitle>
-            <DialogDescription>Add a category for centre expense tracking.</DialogDescription>
+            <DialogTitle>
+              {editingCatId ? "Edit Expense Category" : "Add Expense Category"}
+            </DialogTitle>
+            <DialogDescription>
+              Add or update a category for centre expense tracking.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <input
@@ -1524,25 +1742,36 @@ export function OwnerSettingsView() {
               type="button"
               onClick={() => {
                 if (!newCatName.trim()) return;
-                const updated: ExpenseCategoryRow[] = [
-                  ...categories,
-                  {
-                    id: `c-${Date.now()}`,
-                    name: newCatName.trim(),
-                    description: newCatDesc.trim() || "Custom category",
-                    status: "Active",
-                  },
-                ];
+                const updated: ExpenseCategoryRow[] = editingCatId
+                  ? categories.map((item) =>
+                      item.id === editingCatId
+                        ? {
+                            ...item,
+                            name: newCatName.trim(),
+                            description: newCatDesc.trim() || "Custom category",
+                          }
+                        : item
+                    )
+                  : [
+                      ...categories,
+                      {
+                        id: `c-${Date.now()}`,
+                        name: newCatName.trim(),
+                        description: newCatDesc.trim() || "Custom category",
+                        status: "Active",
+                      },
+                    ];
                 const next = { ...formState, categories: updated };
                 setFormState(next);
                 void handleSaveSection(next);
+                setEditingCatId(null);
                 setNewCatName("");
                 setNewCatDesc("");
                 setIsAddCatOpen(false);
               }}
               className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white"
             >
-              Save Category
+              {editingCatId ? "Update Category" : "Save Category"}
             </button>
           </DialogFooter>
         </DialogContent>

@@ -105,6 +105,19 @@ export function CentresView() {
   const createMutation = useCreateCentre();
   const toggleMutation = useToggleCentreAccess();
 
+  const selectedAddOrg = React.useMemo(
+    () => (orgsQuery.data?.data ?? []).find((o) => o.id === orgId) ?? null,
+    [orgsQuery.data?.data, orgId]
+  );
+  const orgMissingSub = Boolean(selectedAddOrg && !selectedAddOrg.has_active_subscription);
+  const orgLimitReached = Boolean(
+    selectedAddOrg &&
+    selectedAddOrg.has_active_subscription &&
+    selectedAddOrg.centres_limit > 0 &&
+    selectedAddOrg.centres_used >= selectedAddOrg.centres_limit
+  );
+  const blockCentreCreate = orgMissingSub || orgLimitReached;
+
   const counts = centresQuery.data?.counts ?? {
     All: 0,
     Active: 0,
@@ -511,10 +524,28 @@ export function CentresView() {
                 <option value="">Select organisation</option>
                 {(orgsQuery.data?.data ?? []).map((o) => (
                   <option key={o.id} value={o.id}>
-                    {o.name}
+                    {o.name}{" "}
+                    {o.has_active_subscription
+                      ? `(${o.plan_name ?? "Active"})`
+                      : "(No Active Plan)"}
                   </option>
                 ))}
               </select>
+              {orgMissingSub ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                  <strong>No active subscription:</strong> This organisation cannot add centres
+                  until a subscription is assigned or renewed.{" "}
+                  <Link href="/superadmin/organisations" className="font-semibold underline">
+                    Manage in Organisations
+                  </Link>
+                </div>
+              ) : null}
+              {orgLimitReached ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  <strong>Centre limit reached:</strong> {selectedAddOrg?.centres_used} /{" "}
+                  {selectedAddOrg?.centres_limit} centres used on {selectedAddOrg?.plan_name}.
+                </div>
+              ) : null}
             </div>
             <div className="space-y-1.5">
               <label htmlFor="centre_name" className="text-sm font-medium">
@@ -578,8 +609,8 @@ export function CentresView() {
               </button>
               <button
                 type="submit"
-                disabled={createMutation.isPending}
-                className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+                disabled={createMutation.isPending || blockCentreCreate}
+                className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {createMutation.isPending ? "Saving..." : "Create Centre"}
               </button>

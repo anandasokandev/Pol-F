@@ -6,11 +6,13 @@ export interface PlanModule {
 }
 
 export type PlanStatus = "Active" | "Archived";
+export type PlanPricingModel = "Flat" | "Per-Centre";
 
 export interface PlanRecord {
   id: string;
   slug: string;
   name: string;
+  pricing_model: PlanPricingModel;
   monthly_price: string | null;
   yearly_price: string | null;
   is_custom: boolean;
@@ -37,6 +39,7 @@ export interface PlanListResponse {
 
 export interface PlanUpdatePayload {
   name?: string;
+  pricing_model?: PlanPricingModel;
   monthly_price?: number | null;
   yearly_price?: number | null;
   is_custom?: boolean;
@@ -67,6 +70,15 @@ export interface OrganisationSummary {
   owner_user_id: string | null;
   has_login_account: boolean;
   plan_name: string | null;
+  subscription_id: string | null;
+  subscription_code: string | null;
+  subscription_status: string | null;
+  has_active_subscription: boolean;
+  billing_cycle: string | null;
+  expires_at: string | null;
+  pricing_model: PlanPricingModel;
+  monthly_price: string | null;
+  yearly_price: string | null;
   centres_used: number;
   centres_limit: number;
   status: OrganisationStatus;
@@ -89,6 +101,11 @@ export interface OrganisationCreatePayload {
   owner_email?: string | null;
   owner_password: string;
   status?: OrganisationStatus;
+  plan_id?: string;
+  billing_cycle?: "Monthly" | "Yearly";
+  is_trial?: boolean;
+  payment_amount?: number;
+  payment_reference?: string;
 }
 
 export interface SetOrganisationPasswordPayload {

@@ -41,19 +41,20 @@ import {
   useCreateFinanceTransaction,
   useDeleteFinanceTransaction,
   useOwnerFinance,
+  useOwnerSettings,
 } from "@/features/owner/hooks/use-owner";
 import { formatDate } from "@/lib/utils";
 
 type FinanceTab = "all" | "income" | "expenses" | "daily_closing";
 
-const EXPENSE_CATEGORIES = [
-  "Calibration & Maintenance",
-  "Electricity & Internet",
-  "Staff Allowance",
-  "Rent & Utilities",
-  "Stationery & Rolls",
-  "Other Expense",
-] as const;
+const DEFAULT_EXPENSE_CATEGORIES = [
+  "Rent",
+  "Utilities",
+  "Equipment Maintenance",
+  "Salaries",
+  "Office Supplies",
+  "Miscellaneous",
+];
 
 const INCOME_CATEGORIES = ["PUC Test Fee", "Other Income"] as const;
 
@@ -76,7 +77,7 @@ export function OwnerFinanceView() {
   const [isTxModalOpen, setIsTxModalOpen] = React.useState(false);
   const [txType, setTxType] = React.useState<"Expense" | "Income">("Expense");
   const [txCentreId, setTxCentreId] = React.useState<string>("");
-  const [txCategory, setTxCategory] = React.useState<string>("Calibration & Maintenance");
+  const [txCategory, setTxCategory] = React.useState<string>("Rent");
   const [txDescription, setTxDescription] = React.useState<string>("");
   const [txPaymentMode, setTxPaymentMode] = React.useState<"Cash" | "UPI" | "Card">("Cash");
   const [txAmount, setTxAmount] = React.useState<string>("");
@@ -99,6 +100,20 @@ export function OwnerFinanceView() {
     centre_id: selectedCentreId,
     closing_date: closingDate,
   });
+  const settingsQuery = useOwnerSettings();
+  const expenseCategories = React.useMemo(() => {
+    const section = settingsQuery.data?.sections.find(
+      (s) => s.section_key === "expense-categories"
+    );
+    const raw = (
+      section?.data as { categories?: Array<{ name: string; status: string }> } | undefined
+    )?.categories;
+    if (!Array.isArray(raw) || raw.length === 0) {
+      return DEFAULT_EXPENSE_CATEGORIES;
+    }
+    const active = raw.filter((c) => c.status === "Active").map((c) => c.name);
+    return active.length > 0 ? active : DEFAULT_EXPENSE_CATEGORIES;
+  }, [settingsQuery.data]);
 
   const createTxMutation = useCreateFinanceTransaction();
   const deleteTxMutation = useDeleteFinanceTransaction();
@@ -205,7 +220,7 @@ export function OwnerFinanceView() {
 
   const openTxModal = (type: "Expense" | "Income") => {
     setTxType(type);
-    setTxCategory(type === "Expense" ? "Calibration & Maintenance" : "Other Income");
+    setTxCategory(type === "Expense" ? (expenseCategories[0] ?? "Rent") : "Other Income");
     setTxDescription("");
     setTxPaymentMode("Cash");
     setTxAmount("");
@@ -751,7 +766,7 @@ export function OwnerFinanceView() {
                 onChange={(e) => setTxCategory(e.target.value)}
                 className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
               >
-                {(txType === "Expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map((cat) => (
+                {(txType === "Expense" ? expenseCategories : INCOME_CATEGORIES).map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>

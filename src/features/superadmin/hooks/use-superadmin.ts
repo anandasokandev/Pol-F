@@ -68,6 +68,24 @@ export function useCreateOrganisation() {
   });
 }
 
+export function useUpdateOrganisation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { name?: string; owner_name?: string; owner_phone?: string };
+    }) => superAdminService.updateOrganisation(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: superAdminKeys.all });
+      toast.success("Organisation updated.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
 export function useToggleOrganisationStatus() {
   const qc = useQueryClient();
   return useMutation({
@@ -184,6 +202,38 @@ export function useCancelSubscription() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: superAdminKeys.all });
       toast.success("Subscription cancelled.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useCreateSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      organisation_id: string;
+      plan_id: string;
+      billing_cycle?: "Monthly" | "Yearly";
+      duration_days?: number;
+      grace_period_days?: number;
+      is_trial?: boolean;
+    }) => superAdminService.createSubscription(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: superAdminKeys.all });
+      toast.success("Subscription assigned.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useRecordSubscriptionPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { amount: number; reference: string } }) =>
+      superAdminService.recordSubscriptionPayment(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: superAdminKeys.all });
+      toast.success("Payment recorded.");
     },
     onError: (err: Error) => toast.error(err.message),
   });

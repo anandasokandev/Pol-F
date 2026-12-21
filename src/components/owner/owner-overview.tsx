@@ -37,8 +37,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/features/auth/hooks/use-auth";
-import { useCreatePucRecord, useOwnerOverview } from "@/features/owner/hooks/use-owner";
-import type { PucRecordStatus } from "@/features/owner/types/owner.types";
+import {
+  useCreatePucRecord,
+  useExtractPucOcr,
+  useOwnerOverview,
+  useOwnerSettings,
+  usePucPhoneLookup,
+} from "@/features/owner/hooks/use-owner";
+import { resolveServiceRateFee } from "@/features/owner/utils/service-rates";
+import type { PucLinkedVehicleOption, PucRecordStatus } from "@/features/owner/types/owner.types";
 import { formatDate } from "@/lib/utils";
 
 const PERIOD_OPTIONS = [
@@ -55,7 +62,7 @@ const VEHICLE_TYPE_OPTIONS = [
   "Light Commercial Vehicle",
   "Heavy Vehicle",
 ] as const;
-const FUEL_TYPE_OPTIONS = ["Petrol", "Diesel", "CNG", "LPG", "Electric"] as const;
+const FUEL_TYPE_OPTIONS = ["Petrol", "Diesel", "CNG", "LPG"] as const;
 
 function PucStatusBadge({ status }: { status: PucRecordStatus }) {
   if (status === "Passed") {
@@ -93,7 +100,8 @@ export function OwnerOverview() {
   const [vehicleType, setVehicleType] = React.useState<string>("Car / LMV");
   const [centreId, setCentreId] = React.useState<string>("");
   const [fuelType, setFuelType] = React.useState<string>("Petrol");
-  const [testFee, setTestFee] = React.useState<string>("150");
+  const [testFee, setTestFee] = React.useState<string>("100");
+  const [isFeeManuallyEdited, setIsFeeManuallyEdited] = React.useState(false);
   const [status, setStatus] = React.useState<PucRecordStatus>("Passed");
   const [validUntil, setValidUntil] = React.useState<string>("");
   const [certificateNumber, setCertificateNumber] = React.useState<string>("");
@@ -115,6 +123,47 @@ export function OwnerOverview() {
     refetch,
   } = useOwnerOverview(selectedCentreId, period);
   const createPucMutation = useCreatePucRecord();
+  const extractOcrMutation = useExtractPucOcr();
+  const phoneLookup = usePucPhoneLookup(customerPhone);
+  const settingsQuery = useOwnerSettings();
+
+  React.useEffect(() => {
+    if (isFeeManuallyEdited) return;
+    const fee = resolveServiceRateFee({
+      settingsData: settingsQuery.data,
+      centreId,
+      vehicleCategory: vehicleType,
+      fuelType,
+      bsNorm,
+    });
+    if (fee !== null) {
+      setTestFee(String(fee));
+    }
+  }, [settingsQuery.data, centreId, vehicleType, fuelType, bsNorm, isFeeManuallyEdited]);
+
+  React.useEffect(() => {
+    if (phoneLookup.data?.found && phoneLookup.data.customer_name && !customerName.trim()) {
+      setCustomerName(phoneLookup.data.customer_name);
+    }
+  }, [phoneLookup.data, customerName]);
+
+  const applyVehicleSuggestion = (vehicle: PucLinkedVehicleOption) => {
+    if (phoneLookup.data?.customer_name) {
+      setCustomerName(phoneLookup.data.customer_name);
+    }
+    setRcNumber(vehicle.rc_number);
+    setBsNorm(vehicle.bs_norm);
+    setVehicleType(vehicle.vehicle_type);
+    if (vehicle.fuel_type) setFuelType(vehicle.fuel_type);
+    if (vehicle.centre_id) setCentreId(vehicle.centre_id);
+    if (vehicle.test_fee !== null && vehicle.test_fee !== undefined) {
+      setIsFeeManuallyEdited(true);
+      setTestFee(String(vehicle.test_fee));
+    } else {
+      setIsFeeManuallyEdited(false);
+    }
+    toast.success(`Filled details for ${vehicle.rc_number}`);
+  };
 
   const centres = React.useMemo(() => overview?.centres ?? [], [overview?.centres]);
   const activeCentre = centres.find((c) => c.id === selectedCentreId);
@@ -596,6 +645,29 @@ export function OwnerOverview() {
                         </div>
                       </div>
 
+                      {phoneLookup.data?.found && phoneLookup.data.vehicles.length > 0 ? (
+                        <div className="rounded-2xl border border-[#C6EFA4] bg-[#E5F9D4]/65 px-3 py-2.5 sm:col-span-2">
+                          <div className="mb-1.5 text-[11px] font-semibold text-[#166534]">
+                            Linked vehicles for {phoneLookup.data.customer_name ?? "customer"}{" "}
+                            (click to fill):
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {phoneLookup.data.vehicles.map((v) => (
+                              <button
+                                key={v.rc_number}
+                                type="button"
+                                onClick={() => applyVehicleSuggestion(v)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#104D45]/25 bg-white px-3 py-1 text-xs font-semibold text-[#104D45] shadow-2xs transition-colors hover:bg-[#104D45] hover:text-white"
+                              >
+                                <span>{v.rc_number}</span>
+                                <span className="opacity-75">• {v.vehicle_type}</span>
+                                <span className="opacity-75">• {v.bs_norm}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
                       <div>
                         <label
                           htmlFor="puc-rc"
@@ -644,7 +716,10 @@ export function OwnerOverview() {
                         <select
                           id="puc-vehicle"
                           value={vehicleType}
-                          onChange={(e) => setVehicleType(e.target.value)}
+                          onChange={(e) => {
+                            setIsFeeManuallyEdited(false);
+                            setVehicleType(e.target.value);
+                          }}
                           className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
                         >
                           {VEHICLE_TYPE_OPTIONS.map((opt) => (
@@ -708,7 +783,10 @@ export function OwnerOverview() {
                           <select
                             id="puc-fuel"
                             value={fuelType}
-                            onChange={(e) => setFuelType(e.target.value)}
+                            onChange={(e) => {
+                              setIsFeeManuallyEdited(false);
+                              setFuelType(e.target.value);
+                            }}
                             className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#111827] outline-none focus:border-[#104D45]"
                           >
                             {FUEL_TYPE_OPTIONS.map((opt) => (
@@ -732,7 +810,10 @@ export function OwnerOverview() {
                             min="0"
                             step="1"
                             value={testFee}
-                            onChange={(e) => setTestFee(e.target.value)}
+                            onChange={(e) => {
+                              setIsFeeManuallyEdited(true);
+                              setTestFee(e.target.value);
+                            }}
                             className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#111827] outline-none focus:border-[#104D45]"
                           />
                         </div>
@@ -820,24 +901,59 @@ export function OwnerOverview() {
                     <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-4 py-8 text-center transition-colors hover:border-[#104D45]">
                       <Upload className="mb-2 h-7 w-7 text-[#104D45]" />
                       <span className="text-sm font-semibold text-[#111827]">
-                        {selectedFileName
-                          ? selectedFileName
-                          : "Choose PUC certificate image or PDF"}
+                        {extractOcrMutation.isPending
+                          ? "Scanning certificate with local OCR..."
+                          : selectedFileName
+                            ? selectedFileName
+                            : "Choose PUC certificate image or PDF"}
                       </span>
                       <span className="mt-1 text-xs text-[#6B7280]">
-                        OCR auto-fill will populate manual entry fields once enabled
+                        {extractOcrMutation.isPending
+                          ? "Extracting RC number, BS norm, vehicle type and validity"
+                          : "Local OCR will automatically populate the entry fields"}
                       </span>
                       <input
                         type="file"
                         accept="image/*,.pdf"
+                        disabled={extractOcrMutation.isPending}
                         className="sr-only"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
-                          if (file) {
-                            setSelectedFileName(file.name);
-                            toast.info(
-                              `Selected "${file.name}". Review or complete details in Manual Entry.`
-                            );
+                          if (!file) return;
+                          setSelectedFileName(file.name);
+                          try {
+                            const extracted = await extractOcrMutation.mutateAsync(file);
+                            if (extracted.customer_name) setCustomerName(extracted.customer_name);
+                            if (extracted.customer_phone) {
+                              setCustomerPhone(extracted.customer_phone);
+                            }
+                            if (extracted.rc_number) setRcNumber(extracted.rc_number);
+                            if (extracted.bs_norm) setBsNorm(extracted.bs_norm);
+                            if (extracted.vehicle_type) setVehicleType(extracted.vehicle_type);
+                            if (extracted.fuel_type) setFuelType(extracted.fuel_type);
+                            if (extracted.certificate_number) {
+                              setCertificateNumber(extracted.certificate_number);
+                            }
+                            if (extracted.test_fee !== null && extracted.test_fee !== undefined) {
+                              setIsFeeManuallyEdited(true);
+                              setTestFee(String(extracted.test_fee));
+                            } else {
+                              setIsFeeManuallyEdited(false);
+                            }
+                            if (extracted.valid_until) setValidUntil(extracted.valid_until);
+                            if (extracted.status) setStatus(extracted.status);
+                            if (
+                              extracted.fuel_type ||
+                              extracted.certificate_number ||
+                              extracted.valid_until ||
+                              extracted.test_fee !== null
+                            ) {
+                              setShowExtraFields(true);
+                            }
+                            setEntryMode("manual");
+                            toast.success("Certificate scanned! Review fields and save.");
+                          } catch {
+                            // Error toast handled by useExtractPucOcr
                           }
                         }}
                       />

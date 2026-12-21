@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from "@/constants/app";
 
-const PROTECTED_PREFIXES = ["/superadmin", "/owner"];
+const PROTECTED_PREFIXES = ["/superadmin", "/desk"];
 
 function applySecurityHeaders(response: NextResponse): NextResponse {
   response.headers.set("X-Content-Type-Options", "nosniff");
@@ -29,7 +29,7 @@ export function middleware(request: NextRequest) {
   }
 
   if (pathname === "/login" && hasSessionCookie) {
-    return applySecurityHeaders(NextResponse.redirect(new URL("/owner", request.url)));
+    return applySecurityHeaders(NextResponse.redirect(new URL("/desk", request.url)));
   }
 
   return applySecurityHeaders(NextResponse.next());

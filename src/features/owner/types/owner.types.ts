@@ -248,68 +248,6 @@ export interface DailyClosingConfirmPayload {
   remarks?: string | null;
 }
 
-export type BillStatus = "Paid" | "Partial" | "Unpaid" | "Voided";
-
-export interface BillItem {
-  id: string;
-  bill_number: string;
-  centre_id: string;
-  centre_name: string;
-  rc_number: string;
-  customer_name: string;
-  customer_phone: string | null;
-  payment_mode: "Cash" | "UPI" | "Card";
-  billed_amount: number;
-  paid_amount: number;
-  balance_amount: number;
-  status: BillStatus;
-  billed_at: string;
-  notes: string | null;
-}
-
-export interface BillListParams {
-  search?: string;
-  centre_id?: string;
-  status?: "ALL" | BillStatus;
-  payment_mode?: string;
-  date_range?: string;
-  page?: number;
-  page_size?: number;
-}
-
-export interface BillListResponse {
-  items: BillItem[];
-  centres: OwnerCentreOption[];
-  total_billed: number;
-  total_collected: number;
-  total_outstanding: number;
-  all_count: number;
-  paid_count: number;
-  partial_count: number;
-  unpaid_count: number;
-  voided_count: number;
-  total: number;
-  page: number;
-  page_size: number;
-  total_pages: number;
-}
-
-export interface BillCreatePayload {
-  centre_id: string;
-  rc_number: string;
-  customer_name: string;
-  customer_phone?: string | null;
-  payment_mode: "Cash" | "UPI" | "Card";
-  billed_amount: number;
-  paid_amount: number;
-  notes?: string | null;
-}
-
-export interface BillCollectPayload {
-  amount: number;
-  payment_mode: "Cash" | "UPI" | "Card";
-}
-
 export type CustomerType = "Individual" | "Business";
 export type ReminderConsent = "Opted in" | "Not set" | "Opted out";
 
@@ -429,4 +367,198 @@ export interface OwnerProfileUpdatePayload {
   name: string;
   phone: string;
   email?: string | null;
+}
+
+export interface PucLinkedVehicleOption {
+  rc_number: string;
+  vehicle_type: string;
+  bs_norm: string;
+  fuel_type: string | null;
+  centre_id: string | null;
+  test_fee: number | null;
+}
+
+export interface PucPhoneLookupResponse {
+  found: boolean;
+  customer_name: string | null;
+  customer_phone: string | null;
+  vehicles: PucLinkedVehicleOption[];
+}
+
+export interface PucOcrExtractResponse {
+  rc_number: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  bs_norm: string | null;
+  vehicle_type: string | null;
+  fuel_type: string | null;
+  certificate_number: string | null;
+  test_fee: number | null;
+  valid_until: string | null;
+  status: PucRecordStatus | null;
+  raw_text: string;
+}
+
+export interface InsuranceConversionPoint {
+  month: string;
+  enquiries: number;
+  converted: number;
+}
+
+export type InsuranceEnquiryStatus =
+  "New" | "Contacted" | "Quote Shared" | "Follow-up" | "Converted" | "Closed" | "Open" | "Lost";
+
+export interface InsuranceActivityItem {
+  id: string;
+  kind: "call" | "whatsapp" | "note" | "quote" | string;
+  actor: string;
+  message: string;
+  created_at: string;
+}
+
+export interface InsuranceQuotationItem {
+  id: string;
+  filename: string;
+  file_url: string;
+  uploaded_at: string;
+}
+
+export interface InsuranceEnquiry {
+  id: string;
+  code: string;
+  centre_id: string;
+  centre_name: string;
+  customer_name: string;
+  customer_phone: string;
+  rc_number: string;
+  enquiry_type: string;
+  source: string;
+  vehicle_type: string | null;
+  fuel_type: string | null;
+  assigned_to: string | null;
+  followup_at: string | null;
+  status: InsuranceEnquiryStatus;
+  is_overdue: boolean;
+  notes: string | null;
+  has_linked_customer: boolean;
+  has_linked_vehicle: boolean;
+  activities: InsuranceActivityItem[];
+  quotations: InsuranceQuotationItem[];
+  created_at: string;
+}
+
+export interface InsurancePolicy {
+  id: string;
+  centre_id: string;
+  centre_name: string;
+  customer_name: string;
+  customer_phone: string;
+  rc_number: string;
+  insurer: string;
+  policy_number: string | null;
+  policy_type: string;
+  premium_amount: number;
+  expiry_date: string;
+  status: string;
+  notes: string | null;
+}
+
+export interface InsuranceOverviewResponse {
+  centres: OwnerCentreOption[];
+  staff_names: string[];
+  open_enquiries_count: number;
+  new_enquiries_this_week: number;
+  followups_today_count: number;
+  overdue_followups_count: number;
+  active_policies_count: number;
+  upcoming_renewals_count: number;
+  conversion_series: InsuranceConversionPoint[];
+  pending_followups: InsuranceEnquiry[];
+  upcoming_renewals: InsurancePolicy[];
+  enquiries: InsuranceEnquiry[];
+  policies: InsurancePolicy[];
+}
+
+export interface InsuranceEnquiryCreatePayload {
+  centre_id: string;
+  customer_name: string;
+  customer_phone: string;
+  rc_number: string;
+  enquiry_type?: string;
+  source?: string;
+  vehicle_type?: string | null;
+  fuel_type?: string | null;
+  assigned_to?: string | null;
+  followup_at?: string | null;
+  notes?: string | null;
+}
+
+export interface InsuranceEnquiryUpdatePayload {
+  status?: InsuranceEnquiryStatus;
+  assigned_to?: string | null;
+  followup_at?: string | null;
+  remark?: string | null;
+}
+
+export interface InsuranceActivityCreatePayload {
+  kind: "call" | "whatsapp" | "note" | "quote";
+  message: string;
+  actor?: string | null;
+}
+
+export interface InsurancePolicyCreatePayload {
+  centre_id: string;
+  customer_name: string;
+  customer_phone: string;
+  rc_number: string;
+  insurer: string;
+  policy_number?: string | null;
+  policy_type: string;
+  premium_amount: number;
+  expiry_date: string;
+  notes?: string | null;
+}
+
+export interface OwnerLogoUploadResponse {
+  logo_url: string;
+}
+
+export interface PincodePostOfficeItem {
+  name: string;
+  block: string | null;
+  district: string;
+  state: string;
+}
+
+export interface PincodeLookupResponse {
+  pincode: string;
+  city: string;
+  state: string;
+  post_offices: PincodePostOfficeItem[];
+}
+
+export interface AdminContactInfo {
+  name: string;
+  phone: string;
+  email: string | null;
+}
+
+export interface OwnerSubscriptionStatus {
+  organisation_id: string | null;
+  organisation_name: string | null;
+  has_active_subscription: boolean;
+  is_expiring_soon: boolean;
+  days_remaining: number | null;
+  status: string;
+  plan_name: string | null;
+  pricing_model: "Flat" | "Per-Centre";
+  monthly_price: number;
+  yearly_price: number;
+  centres_count: number;
+  calculated_monthly_amount: number;
+  calculated_yearly_amount: number;
+  billing_cycle: string | null;
+  expires_at: string | null;
+  is_owner: boolean;
+  admin_contact: AdminContactInfo;
 }

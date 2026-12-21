@@ -55,6 +55,17 @@ export const superAdminService = {
     return res.data.data;
   },
 
+  async updateOrganisation(
+    id: string,
+    payload: { name?: string; owner_name?: string; owner_phone?: string }
+  ): Promise<OrganisationSummary> {
+    const res = await apiClient.patch<SuccessResponse<OrganisationSummary>>(
+      `/superadmin/organisations/${id}`,
+      payload
+    );
+    return res.data.data;
+  },
+
   async suspendOrganisation(id: string): Promise<OrganisationSummary> {
     const res = await apiClient.post<SuccessResponse<OrganisationSummary>>(
       `/superadmin/organisations/${id}/suspend`
@@ -209,6 +220,32 @@ export const superAdminService = {
     const res = await apiClient.get<SuccessResponse<PlatformSettingSection[]>>(
       "/superadmin/settings",
       { signal }
+    );
+    return res.data.data;
+  },
+
+  async createSubscription(payload: {
+    organisation_id: string;
+    plan_id: string;
+    billing_cycle?: "Monthly" | "Yearly";
+    duration_days?: number;
+    grace_period_days?: number;
+    is_trial?: boolean;
+  }): Promise<SubscriptionDetail> {
+    const res = await apiClient.post<SuccessResponse<SubscriptionDetail>>(
+      "/superadmin/subscriptions",
+      payload
+    );
+    return res.data.data;
+  },
+
+  async recordSubscriptionPayment(
+    id: string,
+    payload: { amount: number; reference: string }
+  ): Promise<SubscriptionDetail> {
+    const res = await apiClient.post<SuccessResponse<SubscriptionDetail>>(
+      `/superadmin/subscriptions/${id}/record-payment`,
+      payload
     );
     return res.data.data;
   },

@@ -398,7 +398,7 @@ export function OwnerCentresView() {
                               <div className="flex items-center justify-end gap-2">
                                 {isInactive ? (
                                   <Link
-                                    href="/owner/tests"
+                                    href="/desk/tests"
                                     className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-3.5 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#F9FAFB]"
                                   >
                                     <Clock className="h-3.5 w-3.5" />
@@ -406,7 +406,7 @@ export function OwnerCentresView() {
                                   </Link>
                                 ) : (
                                   <Link
-                                    href="/owner"
+                                    href="/desk"
                                     className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-white px-3.5 text-xs font-semibold text-[#104D45] transition-colors hover:bg-[#ECFDF5]"
                                   >
                                     <BarChart2 className="h-3.5 w-3.5" />

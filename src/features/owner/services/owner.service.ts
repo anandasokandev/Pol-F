@@ -1,9 +1,4 @@
 import type {
-  BillCollectPayload,
-  BillCreatePayload,
-  BillItem,
-  BillListParams,
-  BillListResponse,
   CustomerCreatePayload,
   CustomerItem,
   CustomerListParams,
@@ -13,11 +8,19 @@ import type {
   DailyClosingSummary,
   FinanceTransaction,
   FinanceTransactionCreatePayload,
+  InsuranceActivityCreatePayload,
+  InsuranceEnquiry,
+  InsuranceEnquiryCreatePayload,
+  InsuranceEnquiryUpdatePayload,
+  InsuranceOverviewResponse,
+  InsurancePolicy,
+  InsurancePolicyCreatePayload,
   OwnerCentreCreatePayload,
   OwnerCentreDetail,
   OwnerCentreListResponse,
   OwnerCentreUpdatePayload,
   OwnerFinanceOverviewResponse,
+  OwnerLogoUploadResponse,
   OwnerOverviewResponse,
   OwnerProfileUpdatePayload,
   OwnerReportsResponse,
@@ -27,6 +30,10 @@ import type {
   OwnerStaffListResponse,
   OwnerStaffMember,
   OwnerStaffUpdatePayload,
+  OwnerSubscriptionStatus,
+  PincodeLookupResponse,
+  PucOcrExtractResponse,
+  PucPhoneLookupResponse,
   PucRecordCreatePayload,
   PucRecordListParams,
   PucRecordListResponse,
@@ -228,44 +235,6 @@ export const ownerService = {
     return res.data.data;
   },
 
-  async listBills(params: BillListParams, signal?: AbortSignal): Promise<BillListResponse> {
-    const res = await apiClient.get<SuccessResponse<BillListResponse>>("/owner/bills", {
-      params: {
-        ...(params.search?.trim() ? { search: params.search.trim() } : {}),
-        ...(params.centre_id && params.centre_id !== "all" ? { centre_id: params.centre_id } : {}),
-        ...(params.status && params.status !== "ALL" ? { status: params.status } : {}),
-        ...(params.payment_mode && params.payment_mode !== "ALL"
-          ? { payment_mode: params.payment_mode }
-          : {}),
-        ...(params.date_range && params.date_range !== "all"
-          ? { date_range: params.date_range }
-          : {}),
-        page: params.page ?? 1,
-        page_size: params.page_size ?? 10,
-      },
-      signal,
-    });
-    return res.data.data;
-  },
-
-  async createBill(payload: BillCreatePayload): Promise<BillItem> {
-    const res = await apiClient.post<SuccessResponse<BillItem>>("/owner/bills", payload);
-    return res.data.data;
-  },
-
-  async collectBill(billId: string, payload: BillCollectPayload): Promise<BillItem> {
-    const res = await apiClient.post<SuccessResponse<BillItem>>(
-      `/owner/bills/${billId}/collect`,
-      payload
-    );
-    return res.data.data;
-  },
-
-  async voidBill(billId: string): Promise<BillItem> {
-    const res = await apiClient.patch<SuccessResponse<BillItem>>(`/owner/bills/${billId}/void`);
-    return res.data.data;
-  },
-
   async listCustomers(
     params: CustomerListParams,
     signal?: AbortSignal
@@ -355,6 +324,131 @@ export const ownerService = {
   async updateProfile(payload: OwnerProfileUpdatePayload): Promise<OwnerProfileUpdatePayload> {
     const res = await apiClient.patch<SuccessResponse<OwnerProfileUpdatePayload>>(
       "/owner/settings/profile",
+      payload
+    );
+    return res.data.data;
+  },
+
+  async uploadBusinessLogo(file: File): Promise<OwnerLogoUploadResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await apiClient.post<SuccessResponse<OwnerLogoUploadResponse>>(
+      "/owner/settings/logo",
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+    return res.data.data;
+  },
+
+  async lookupPincode(pincode: string, signal?: AbortSignal): Promise<PincodeLookupResponse> {
+    const res = await apiClient.get<SuccessResponse<PincodeLookupResponse>>(
+      `/owner/pincode/${encodeURIComponent(pincode)}`,
+      { signal }
+    );
+    return res.data.data;
+  },
+
+  async getSubscriptionStatus(signal?: AbortSignal): Promise<OwnerSubscriptionStatus> {
+    const res = await apiClient.get<SuccessResponse<OwnerSubscriptionStatus>>(
+      "/owner/subscription-status",
+      { signal }
+    );
+    return res.data.data;
+  },
+
+  async lookupPucByPhone(phone: string, signal?: AbortSignal): Promise<PucPhoneLookupResponse> {
+    const res = await apiClient.get<SuccessResponse<PucPhoneLookupResponse>>(
+      "/owner/puc-records/lookup-by-phone",
+      {
+        params: { phone },
+        signal,
+      }
+    );
+    return res.data.data;
+  },
+
+  async extractPucCertificate(file: File): Promise<PucOcrExtractResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await apiClient.post<SuccessResponse<PucOcrExtractResponse>>(
+      "/owner/puc-records/ocr",
+      formData,
+      {
+        headers: { "Content-Type": undefined },
+        timeout: 60_000,
+      }
+    );
+    return res.data.data;
+  },
+
+  async getInsuranceOverview(
+    params: { centre_id?: string },
+    signal?: AbortSignal
+  ): Promise<InsuranceOverviewResponse> {
+    const res = await apiClient.get<SuccessResponse<InsuranceOverviewResponse>>(
+      "/owner/insurance",
+      {
+        params: {
+          ...(params.centre_id && params.centre_id !== "all"
+            ? { centre_id: params.centre_id }
+            : {}),
+        },
+        signal,
+      }
+    );
+    return res.data.data;
+  },
+
+  async createInsuranceEnquiry(payload: InsuranceEnquiryCreatePayload): Promise<InsuranceEnquiry> {
+    const res = await apiClient.post<SuccessResponse<InsuranceEnquiry>>(
+      "/owner/insurance/enquiries",
+      payload
+    );
+    return res.data.data;
+  },
+
+  async updateInsuranceEnquiryStatus(
+    enquiryId: string,
+    payload: InsuranceEnquiryUpdatePayload
+  ): Promise<InsuranceEnquiry> {
+    const res = await apiClient.patch<SuccessResponse<InsuranceEnquiry>>(
+      `/owner/insurance/enquiries/${enquiryId}/status`,
+      payload
+    );
+    return res.data.data;
+  },
+
+  async addEnquiryActivity(
+    enquiryId: string,
+    payload: InsuranceActivityCreatePayload
+  ): Promise<InsuranceEnquiry> {
+    const res = await apiClient.post<SuccessResponse<InsuranceEnquiry>>(
+      `/owner/insurance/enquiries/${enquiryId}/activities`,
+      payload
+    );
+    return res.data.data;
+  },
+
+  async uploadEnquiryQuotation(enquiryId: string, file: File): Promise<InsuranceEnquiry> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await apiClient.post<SuccessResponse<InsuranceEnquiry>>(
+      `/owner/insurance/enquiries/${enquiryId}/quotations`,
+      formData,
+      {
+        headers: { "Content-Type": undefined },
+      }
+    );
+    return res.data.data;
+  },
+
+  async createInsurancePolicy(payload: InsurancePolicyCreatePayload): Promise<InsurancePolicy> {
+    const res = await apiClient.post<SuccessResponse<InsurancePolicy>>(
+      "/owner/insurance/policies",
       payload
     );
     return res.data.data;

@@ -14,6 +14,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -50,9 +51,17 @@ import { useSession } from "@/features/auth/hooks/use-auth";
 import {
   useCreatePucRecord,
   useDeletePucRecord,
+  useExtractPucOcr,
+  useOwnerSettings,
+  usePucPhoneLookup,
   usePucRecords,
 } from "@/features/owner/hooks/use-owner";
-import type { PucRecordResponse, PucRecordStatus } from "@/features/owner/types/owner.types";
+import { resolveServiceRateFee } from "@/features/owner/utils/service-rates";
+import type {
+  PucLinkedVehicleOption,
+  PucRecordResponse,
+  PucRecordStatus,
+} from "@/features/owner/types/owner.types";
 import { formatDate } from "@/lib/utils";
 
 const DATE_RANGE_OPTIONS = [
@@ -71,7 +80,7 @@ const VEHICLE_TYPE_OPTIONS = [
   "Light Commercial Vehicle",
   "Heavy Vehicle",
 ] as const;
-const FUEL_TYPE_OPTIONS = ["Petrol", "Diesel", "CNG", "LPG", "Electric"] as const;
+const FUEL_TYPE_OPTIONS = ["Petrol", "Diesel", "CNG", "LPG"] as const;
 
 function PucStatusBadge({ status }: { status: PucRecordStatus }) {
   if (status === "Passed") {
@@ -128,7 +137,8 @@ export function PucRecordsView() {
   const [vehicleType, setVehicleType] = React.useState<string>("Car / LMV");
   const [centreId, setCentreId] = React.useState<string>("");
   const [fuelType, setFuelType] = React.useState<string>("Petrol");
-  const [testFee, setTestFee] = React.useState<string>("150");
+  const [testFee, setTestFee] = React.useState<string>("100");
+  const [isFeeManuallyEdited, setIsFeeManuallyEdited] = React.useState(false);
   const [status, setStatus] = React.useState<PucRecordStatus>("Passed");
   const [validUntil, setValidUntil] = React.useState<string>("");
   const [certificateNumber, setCertificateNumber] = React.useState<string>("");
@@ -161,6 +171,49 @@ export function PucRecordsView() {
 
   const createPucMutation = useCreatePucRecord();
   const deletePucMutation = useDeletePucRecord();
+  const extractOcrMutation = useExtractPucOcr();
+  const phoneLookup = usePucPhoneLookup(customerPhone);
+  const settingsQuery = useOwnerSettings();
+
+  React.useEffect(() => {
+    if (isFeeManuallyEdited) return;
+    const fee = resolveServiceRateFee({
+      settingsData: settingsQuery.data,
+      centreId,
+      vehicleCategory: vehicleType,
+      fuelType,
+      bsNorm,
+    });
+    if (fee !== null) {
+      setTestFee(String(fee));
+    }
+  }, [settingsQuery.data, centreId, vehicleType, fuelType, bsNorm, isFeeManuallyEdited]);
+  const [modalEntryMode, setModalEntryMode] = React.useState<"manual" | "upload">("manual");
+  const [selectedFileName, setSelectedFileName] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (phoneLookup.data?.found && phoneLookup.data.customer_name && !customerName.trim()) {
+      setCustomerName(phoneLookup.data.customer_name);
+    }
+  }, [phoneLookup.data, customerName]);
+
+  const applyVehicleSuggestion = (vehicle: PucLinkedVehicleOption) => {
+    if (phoneLookup.data?.customer_name) {
+      setCustomerName(phoneLookup.data.customer_name);
+    }
+    setRcNumber(vehicle.rc_number);
+    setBsNorm(vehicle.bs_norm);
+    setVehicleType(vehicle.vehicle_type);
+    if (vehicle.fuel_type) setFuelType(vehicle.fuel_type);
+    if (vehicle.centre_id) setCentreId(vehicle.centre_id);
+    if (vehicle.test_fee !== null && vehicle.test_fee !== undefined) {
+      setIsFeeManuallyEdited(true);
+      setTestFee(String(vehicle.test_fee));
+    } else {
+      setIsFeeManuallyEdited(false);
+    }
+    toast.success(`Filled details for ${vehicle.rc_number}`);
+  };
 
   const centres = React.useMemo(() => data?.centres ?? [], [data?.centres]);
   const activeCentre = centres.find((c) => c.id === selectedCentreId);
@@ -626,257 +679,382 @@ export function PucRecordsView() {
       <Dialog open={isNewModalOpen} onOpenChange={setIsNewModalOpen}>
         <DialogContent className="sm:max-w-[540px]">
           <DialogHeader>
-            <DialogTitle>New PUC Entry</DialogTitle>
-            <DialogDescription>
-              Record a pollution under control test for one of your centres.
-            </DialogDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <div>
+                <DialogTitle>New PUC Entry</DialogTitle>
+                <DialogDescription>
+                  Record a pollution under control test for one of your centres.
+                </DialogDescription>
+              </div>
+              <div className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] p-1">
+                <button
+                  type="button"
+                  onClick={() => setModalEntryMode("manual")}
+                  className={
+                    modalEntryMode === "manual"
+                      ? "rounded-full bg-[#104D45] px-3 py-1 text-xs font-semibold text-white"
+                      : "rounded-full px-3 py-1 text-xs font-medium text-[#4B5563]"
+                  }
+                >
+                  Manual Entry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalEntryMode("upload")}
+                  className={
+                    modalEntryMode === "upload"
+                      ? "inline-flex items-center gap-1 rounded-full bg-[#104D45] px-3 py-1 text-xs font-semibold text-white"
+                      : "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-[#4B5563]"
+                  }
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Upload Certificate</span>
+                </button>
+              </div>
+            </div>
           </DialogHeader>
 
-          <form onSubmit={handleCreateRecord} className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="modal-puc-name"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Name
-                </label>
+          {modalEntryMode === "upload" ? (
+            <div className="space-y-4">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-4 py-8 text-center transition-colors hover:border-[#104D45]">
+                <Upload className="mb-2 h-7 w-7 text-[#104D45]" />
+                <span className="text-sm font-semibold text-[#111827]">
+                  {extractOcrMutation.isPending
+                    ? "Scanning certificate with local OCR..."
+                    : selectedFileName
+                      ? selectedFileName
+                      : "Choose PUC certificate image or PDF"}
+                </span>
+                <span className="mt-1 text-xs text-[#6B7280]">
+                  {extractOcrMutation.isPending
+                    ? "Extracting RC number, BS norm, vehicle type and validity"
+                    : "Local OCR will automatically populate the entry fields"}
+                </span>
                 <input
-                  id="modal-puc-name"
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Enter name"
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  type="file"
+                  accept="image/*,.pdf"
+                  disabled={extractOcrMutation.isPending}
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setSelectedFileName(file.name);
+                    try {
+                      const extracted = await extractOcrMutation.mutateAsync(file);
+                      if (extracted.customer_name) setCustomerName(extracted.customer_name);
+                      if (extracted.customer_phone) setCustomerPhone(extracted.customer_phone);
+                      if (extracted.rc_number) setRcNumber(extracted.rc_number);
+                      if (extracted.bs_norm) setBsNorm(extracted.bs_norm);
+                      if (extracted.vehicle_type) setVehicleType(extracted.vehicle_type);
+                      if (extracted.fuel_type) setFuelType(extracted.fuel_type);
+                      if (extracted.certificate_number) {
+                        setCertificateNumber(extracted.certificate_number);
+                      }
+                      if (extracted.test_fee !== null && extracted.test_fee !== undefined) {
+                        setIsFeeManuallyEdited(true);
+                        setTestFee(String(extracted.test_fee));
+                      } else {
+                        setIsFeeManuallyEdited(false);
+                      }
+                      if (extracted.valid_until) setValidUntil(extracted.valid_until);
+                      if (extracted.status) setStatus(extracted.status);
+                      setModalEntryMode("manual");
+                      toast.success("Certificate scanned! Review fields and save.");
+                    } catch {
+                      // Error toast handled by useExtractPucOcr
+                    }
+                  }}
                 />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-phone"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
+              </label>
+              <DialogFooter>
+                <button
+                  type="button"
+                  onClick={() => setModalEntryMode("manual")}
+                  className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0D4039]"
                 >
-                  Phone
-                </label>
-                <div className="flex h-10 items-center rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 focus-within:border-[#104D45] focus-within:bg-white">
-                  <span className="mr-2 text-sm font-medium text-[#6B7280]">+91</span>
+                  Continue to Manual Entry
+                </button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <form onSubmit={handleCreateRecord} className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="modal-puc-name"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Name
+                  </label>
                   <input
-                    id="modal-puc-phone"
-                    type="tel"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="Enter phone"
-                    className="w-full bg-transparent text-sm text-[#111827] outline-none"
+                    id="modal-puc-name"
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Enter name"
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-phone"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Phone
+                  </label>
+                  <div className="flex h-10 items-center rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 focus-within:border-[#104D45] focus-within:bg-white">
+                    <span className="mr-2 text-sm font-medium text-[#6B7280]">+91</span>
+                    <input
+                      id="modal-puc-phone"
+                      type="tel"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="Enter phone"
+                      className="w-full bg-transparent text-sm text-[#111827] outline-none"
+                    />
+                  </div>
+                </div>
+
+                {phoneLookup.data?.found && phoneLookup.data.vehicles.length > 0 ? (
+                  <div className="rounded-2xl border border-[#C6EFA4] bg-[#E5F9D4]/65 px-3 py-2.5 sm:col-span-2">
+                    <div className="mb-1.5 text-[11px] font-semibold text-[#166534]">
+                      Linked vehicles for {phoneLookup.data.customer_name ?? "customer"} (click to
+                      fill):
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {phoneLookup.data.vehicles.map((v) => (
+                        <button
+                          key={v.rc_number}
+                          type="button"
+                          onClick={() => applyVehicleSuggestion(v)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#104D45]/25 bg-white px-3 py-1 text-xs font-semibold text-[#104D45] shadow-2xs transition-colors hover:bg-[#104D45] hover:text-white"
+                        >
+                          <span>{v.rc_number}</span>
+                          <span className="opacity-75">• {v.vehicle_type}</span>
+                          <span className="opacity-75">• {v.bs_norm}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-rc"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    RC Number
+                  </label>
+                  <input
+                    id="modal-puc-rc"
+                    type="text"
+                    value={rcNumber}
+                    onChange={(e) => setRcNumber(e.target.value.toUpperCase())}
+                    placeholder="KL 07 AB 1234"
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] uppercase outline-none focus:border-[#104D45] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-bs"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    BS
+                  </label>
+                  <select
+                    id="modal-puc-bs"
+                    value={bsNorm}
+                    onChange={(e) => setBsNorm(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  >
+                    {BS_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-vehicle"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Vehicle Type
+                  </label>
+                  <select
+                    id="modal-puc-vehicle"
+                    value={vehicleType}
+                    onChange={(e) => {
+                      setIsFeeManuallyEdited(false);
+                      setVehicleType(e.target.value);
+                    }}
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  >
+                    {VEHICLE_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-centre"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Centre
+                  </label>
+                  <select
+                    id="modal-puc-centre"
+                    value={centreId}
+                    onChange={(e) => setCentreId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  >
+                    <option value="">Select centre</option>
+                    {centres.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-fuel"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Fuel Type
+                  </label>
+                  <select
+                    id="modal-puc-fuel"
+                    value={fuelType}
+                    onChange={(e) => {
+                      setIsFeeManuallyEdited(false);
+                      setFuelType(e.target.value);
+                    }}
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  >
+                    {FUEL_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-fee"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Test Fee (₹)
+                  </label>
+                  <input
+                    id="modal-puc-fee"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={testFee}
+                    onChange={(e) => {
+                      setIsFeeManuallyEdited(true);
+                      setTestFee(e.target.value);
+                    }}
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-status"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Status
+                  </label>
+                  <select
+                    id="modal-puc-status"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as PucRecordStatus)}
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  >
+                    <option value="Passed">Passed</option>
+                    <option value="Failed">Failed</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-valid"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Valid Until
+                  </label>
+                  <input
+                    id="modal-puc-valid"
+                    type="date"
+                    value={validUntil}
+                    onChange={(e) => setValidUntil(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-cert"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Certificate No.
+                  </label>
+                  <input
+                    id="modal-puc-cert"
+                    type="text"
+                    value={certificateNumber}
+                    onChange={(e) => setCertificateNumber(e.target.value)}
+                    placeholder="Optional"
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-puc-notes"
+                    className="mb-1 block text-xs font-medium text-[#374151]"
+                  >
+                    Notes
+                  </label>
+                  <input
+                    id="modal-puc-notes"
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Optional remarks"
+                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
                   />
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="modal-puc-rc"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
+              <DialogFooter>
+                <button
+                  type="button"
+                  onClick={() => setIsNewModalOpen(false)}
+                  className="h-10 rounded-full border border-[#E5E7EB] px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
                 >
-                  RC Number
-                </label>
-                <input
-                  id="modal-puc-rc"
-                  type="text"
-                  value={rcNumber}
-                  onChange={(e) => setRcNumber(e.target.value.toUpperCase())}
-                  placeholder="KL 07 AB 1234"
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] uppercase outline-none focus:border-[#104D45] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-bs"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createPucMutation.isPending}
+                  className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0D4039] disabled:opacity-60"
                 >
-                  BS
-                </label>
-                <select
-                  id="modal-puc-bs"
-                  value={bsNorm}
-                  onChange={(e) => setBsNorm(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                >
-                  {BS_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-vehicle"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Vehicle Type
-                </label>
-                <select
-                  id="modal-puc-vehicle"
-                  value={vehicleType}
-                  onChange={(e) => setVehicleType(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                >
-                  {VEHICLE_TYPE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-centre"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Centre
-                </label>
-                <select
-                  id="modal-puc-centre"
-                  value={centreId}
-                  onChange={(e) => setCentreId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                >
-                  <option value="">Select centre</option>
-                  {centres.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-fuel"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Fuel Type
-                </label>
-                <select
-                  id="modal-puc-fuel"
-                  value={fuelType}
-                  onChange={(e) => setFuelType(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                >
-                  {FUEL_TYPE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-fee"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Test Fee (₹)
-                </label>
-                <input
-                  id="modal-puc-fee"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={testFee}
-                  onChange={(e) => setTestFee(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-status"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Status
-                </label>
-                <select
-                  id="modal-puc-status"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as PucRecordStatus)}
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                >
-                  <option value="Passed">Passed</option>
-                  <option value="Failed">Failed</option>
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-valid"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Valid Until
-                </label>
-                <input
-                  id="modal-puc-valid"
-                  type="date"
-                  value={validUntil}
-                  onChange={(e) => setValidUntil(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-cert"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Certificate No.
-                </label>
-                <input
-                  id="modal-puc-cert"
-                  type="text"
-                  value={certificateNumber}
-                  onChange={(e) => setCertificateNumber(e.target.value)}
-                  placeholder="Optional"
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="modal-puc-notes"
-                  className="mb-1 block text-xs font-medium text-[#374151]"
-                >
-                  Notes
-                </label>
-                <input
-                  id="modal-puc-notes"
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional remarks"
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
-                />
-              </div>
-            </div>
-
-            <DialogFooter>
-              <button
-                type="button"
-                onClick={() => setIsNewModalOpen(false)}
-                className="h-10 rounded-full border border-[#E5E7EB] px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={createPucMutation.isPending}
-                className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0D4039] disabled:opacity-60"
-              >
-                {createPucMutation.isPending ? "Saving..." : "Save PUC Record"}
-              </button>
-            </DialogFooter>
-          </form>
+                  {createPucMutation.isPending ? "Saving..." : "Save PUC Record"}
+                </button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
 

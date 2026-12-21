@@ -4,6 +4,7 @@ import {
   Calendar,
   Check,
   ChevronLeft,
+  Download,
   FlaskConical,
   Mail,
   Pencil,
@@ -13,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
+import * as React from "react";
 import { toast } from "sonner";
 
 import { AccessDeniedCard } from "@/components/shared/access-denied-card";
@@ -21,18 +23,37 @@ import {
   SubscriptionStatusPill,
 } from "@/components/superadmin/subscriptions-view";
 import { SuperAdminHeader } from "@/components/superadmin/superadmin-header";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PermissionGuard } from "@/features/auth/components/permission-guard";
 import {
   useCancelSubscription,
+  useRecordSubscriptionPayment,
   useRenewSubscription,
   useSubscriptionDetail,
 } from "@/features/superadmin/hooks/use-superadmin";
+import {
+  downloadSubscriptionInvoice,
+  type SubscriptionInvoiceData,
+} from "@/features/superadmin/utils/subscription-invoice";
 import { formatDate } from "@/lib/utils";
 
 export function SubscriptionDetailView({ id }: { id: string }) {
   const detailQuery = useSubscriptionDetail(id);
   const renewMutation = useRenewSubscription();
+  const recordPaymentMutation = useRecordSubscriptionPayment();
+
+  const [paymentModalOpen, setPaymentModalOpen] = React.useState(false);
+  const [paymentAmount, setPaymentAmount] = React.useState("99");
+  const [paymentRef, setPaymentRef] = React.useState("");
+  const [lastInvoice, setLastInvoice] = React.useState<SubscriptionInvoiceData | null>(null);
   const cancelMutation = useCancelSubscription();
   const sub = detailQuery.data;
 
@@ -113,6 +134,19 @@ export function SubscriptionDetailView({ id }: { id: string }) {
                   >
                     <Mail className="h-4 w-4 text-[#374151]" />
                     <span>Send Reminder</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLastInvoice(null);
+                      setPaymentRef(`PAY-${Date.now().toString().slice(-6)}`);
+                      setPaymentModalOpen(true);
+                    }}
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#104D45] bg-white px-4 text-sm font-semibold text-[#104D45] transition-colors hover:bg-[#ECFDF5]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Record Payment</span>
                   </button>
 
                   <button
@@ -266,13 +300,14 @@ export function SubscriptionDetailView({ id }: { id: string }) {
                         <th className="px-4 py-3">Event</th>
                         <th className="px-4 py-3">Amount</th>
                         <th className="px-4 py-3">Reference</th>
-                        <th className="rounded-r-lg px-4 py-3">Status</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="rounded-r-lg px-4 py-3 text-right">Invoice</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#F3F4F6]">
                       {sub.history.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                          <td colSpan={6} className="px-4 py-8 text-center text-sm text-[#6B7280]">
                             No payment or subscription events recorded yet.
                           </td>
                         </tr>
@@ -301,6 +336,32 @@ export function SubscriptionDetailView({ id }: { id: string }) {
                                 {item.status}
                               </span>
                             </td>
+                            <td className="px-4 py-3.5 text-right">
+                              {item.amount && Number(item.amount) > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    downloadSubscriptionInvoice({
+                                      invoiceNumber: `INV-${item.reference}`,
+                                      date: item.created_at,
+                                      organisationName: sub.organisation_name,
+                                      planName: sub.plan_name,
+                                      billingCycle: sub.billing_cycle,
+                                      centresCount: sub.centres_used,
+                                      amount: Number(item.amount),
+                                      reference: item.reference,
+                                      status: item.status,
+                                    })
+                                  }
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#104D45] hover:bg-[#F9FAFB]"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  <span>Invoice</span>
+                                </button>
+                              ) : (
+                                <span className="text-xs text-[#9CA3AF]">—</span>
+                              )}
+                            </td>
                           </tr>
                         ))
                       )}
@@ -312,6 +373,109 @@ export function SubscriptionDetailView({ id }: { id: string }) {
           )}
         </div>
       </div>
+
+      <Dialog open={paymentModalOpen} onOpenChange={setPaymentModalOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>{lastInvoice ? "Payment Recorded" : "Record Payment"}</DialogTitle>
+            <DialogDescription>
+              {lastInvoice
+                ? "Payment verified! You can download the invoice right away."
+                : `Record a verified payment for ${sub?.organisation_name ?? "subscription"}.`}
+            </DialogDescription>
+          </DialogHeader>
+          {lastInvoice ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#C6EFA4] bg-[#E5F9D4]/50 p-4 text-sm text-[#166534]">
+                <div className="font-bold">₹{lastInvoice.amount.toLocaleString("en-IN")} Paid</div>
+                <div className="text-xs">Reference: {lastInvoice.reference}</div>
+              </div>
+              <DialogFooter>
+                <button
+                  type="button"
+                  onClick={() => setPaymentModalOpen(false)}
+                  className="h-10 rounded-lg border px-4 text-sm font-medium"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadSubscriptionInvoice(lastInvoice)}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Download Invoice</span>
+                </button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!sub) return;
+                const amt = Number(paymentAmount);
+                if (!amt || amt <= 0 || !paymentRef.trim()) return;
+                await recordPaymentMutation.mutateAsync({
+                  id: sub.id,
+                  payload: { amount: amt, reference: paymentRef.trim() },
+                });
+                setLastInvoice({
+                  invoiceNumber: `INV-${paymentRef.trim()}`,
+                  date: new Date().toISOString(),
+                  organisationName: sub.organisation_name,
+                  planName: sub.plan_name,
+                  billingCycle: sub.billing_cycle,
+                  centresCount: sub.centres_used,
+                  amount: amt,
+                  reference: paymentRef.trim(),
+                  status: "Verified",
+                });
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Amount (₹)</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={paymentAmount}
+                  onChange={(e) => setPaymentAmount(e.target.value)}
+                  className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Payment Reference (UPI / Bank / Cash)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={paymentRef}
+                  onChange={(e) => setPaymentRef(e.target.value)}
+                  className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+              <DialogFooter>
+                <button
+                  type="button"
+                  onClick={() => setPaymentModalOpen(false)}
+                  className="h-10 rounded-lg border px-4 text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={recordPaymentMutation.isPending}
+                  className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+                >
+                  {recordPaymentMutation.isPending ? "Recording..." : "Confirm Payment"}
+                </button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </PermissionGuard>
   );
 }

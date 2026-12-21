@@ -5,14 +5,15 @@ import { toast } from "sonner";
 
 import { ownerService } from "@/features/owner/services/owner.service";
 import type {
-  BillCollectPayload,
-  BillCreatePayload,
-  BillListParams,
   CustomerCreatePayload,
   CustomerListParams,
   CustomerUpdatePayload,
   DailyClosingConfirmPayload,
   FinanceTransactionCreatePayload,
+  InsuranceActivityCreatePayload,
+  InsuranceEnquiryCreatePayload,
+  InsuranceEnquiryUpdatePayload,
+  InsurancePolicyCreatePayload,
   OwnerCentreCreatePayload,
   OwnerCentreUpdatePayload,
   OwnerProfileUpdatePayload,
@@ -26,6 +27,7 @@ import type {
 
 export const ownerKeys = {
   all: ["owner"] as const,
+  subscriptionStatus: () => [...ownerKeys.all, "subscription-status"] as const,
   overview: (centreId?: string, period?: string) =>
     [...ownerKeys.all, "overview", centreId ?? "all", period ?? "this_month"] as const,
   records: (params: PucRecordListParams) => [...ownerKeys.all, "records", params] as const,
@@ -37,10 +39,11 @@ export const ownerKeys = {
     [...ownerKeys.all, "reports", params] as const,
   finance: (params: { centre_id?: string; closing_date?: string }) =>
     [...ownerKeys.all, "finance", params] as const,
-  bills: (params: BillListParams) => [...ownerKeys.all, "bills", params] as const,
   customers: (params: CustomerListParams) => [...ownerKeys.all, "customers", params] as const,
   renewals: (params: RenewalListParams) => [...ownerKeys.all, "renewals", params] as const,
   settings: () => [...ownerKeys.all, "settings"] as const,
+  phoneLookup: (digits: string) => [...ownerKeys.all, "phone-lookup", digits] as const,
+  insurance: (centreId?: string) => [...ownerKeys.all, "insurance", centreId ?? "all"] as const,
 };
 
 export function useOwnerOverview(centreId?: string, period?: string) {
@@ -297,63 +300,6 @@ export function useConfirmDailyClosing() {
   });
 }
 
-export function useOwnerBills(params: BillListParams) {
-  return useQuery({
-    queryKey: ownerKeys.bills(params),
-    queryFn: ({ signal }) => ownerService.listBills(params, signal),
-  });
-}
-
-export function useCreateBill() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (payload: BillCreatePayload) => ownerService.createBill(payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
-      toast.success("Bill created successfully.");
-    },
-    onError: (err: unknown) => {
-      const message = err instanceof Error && err.message ? err.message : "Failed to create bill.";
-      toast.error(message);
-    },
-  });
-}
-
-export function useCollectBill() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ billId, payload }: { billId: string; payload: BillCollectPayload }) =>
-      ownerService.collectBill(billId, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
-      toast.success("Payment collected.");
-    },
-    onError: (err: unknown) => {
-      const message =
-        err instanceof Error && err.message ? err.message : "Failed to collect payment.";
-      toast.error(message);
-    },
-  });
-}
-
-export function useVoidBill() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (billId: string) => ownerService.voidBill(billId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
-      toast.success("Bill voided.");
-    },
-    onError: (err: unknown) => {
-      const message = err instanceof Error && err.message ? err.message : "Failed to void bill.";
-      toast.error(message);
-    },
-  });
-}
-
 export function useOwnerCustomers(params: CustomerListParams) {
   return useQuery({
     queryKey: ownerKeys.customers(params),
@@ -462,6 +408,157 @@ export function useUpdateOwnerProfile() {
     onError: (err: unknown) => {
       const message =
         err instanceof Error && err.message ? err.message : "Failed to update profile.";
+      toast.error(message);
+    },
+  });
+}
+
+export function usePucPhoneLookup(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  const last10 = digits.length >= 10 ? digits.slice(-10) : "";
+
+  return useQuery({
+    queryKey: ownerKeys.phoneLookup(last10),
+    queryFn: ({ signal }) => ownerService.lookupPucByPhone(last10, signal),
+    enabled: last10.length === 10,
+    staleTime: 30_000,
+  });
+}
+
+export function useExtractPucOcr() {
+  return useMutation({
+    mutationFn: (file: File) => ownerService.extractPucCertificate(file),
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to extract certificate.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useOwnerInsurance(centreId?: string) {
+  return useQuery({
+    queryKey: ownerKeys.insurance(centreId),
+    queryFn: ({ signal }) => ownerService.getInsuranceOverview({ centre_id: centreId }, signal),
+  });
+}
+
+export function useCreateInsuranceEnquiry() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: InsuranceEnquiryCreatePayload) =>
+      ownerService.createInsuranceEnquiry(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success("Insurance enquiry saved.");
+    },
+    onError: (err: unknown) => {
+      const message = err instanceof Error && err.message ? err.message : "Failed to save enquiry.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useUpdateInsuranceEnquiryStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      enquiryId,
+      ...payload
+    }: { enquiryId: string } & InsuranceEnquiryUpdatePayload) =>
+      ownerService.updateInsuranceEnquiryStatus(enquiryId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success("Enquiry updated.");
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to update enquiry.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useAddEnquiryActivity() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      enquiryId,
+      payload,
+    }: {
+      enquiryId: string;
+      payload: InsuranceActivityCreatePayload;
+    }) => ownerService.addEnquiryActivity(enquiryId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success("Activity recorded.");
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to record activity.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useUploadEnquiryQuotation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ enquiryId, file }: { enquiryId: string; file: File }) =>
+      ownerService.uploadEnquiryQuotation(enquiryId, file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success("Quotation attached.");
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to attach quotation.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useCreateInsurancePolicy() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: InsurancePolicyCreatePayload) =>
+      ownerService.createInsurancePolicy(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success("Insurance policy saved.");
+    },
+    onError: (err: unknown) => {
+      const message = err instanceof Error && err.message ? err.message : "Failed to save policy.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useOwnerSubscriptionStatus(enabled = true) {
+  return useQuery({
+    queryKey: ownerKeys.subscriptionStatus(),
+    queryFn: ({ signal }) => ownerService.getSubscriptionStatus(signal),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useUploadBusinessLogo() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (file: File) => ownerService.uploadBusinessLogo(file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.settings() });
+      toast.success("Business logo uploaded.");
+    },
+    onError: (err: unknown) => {
+      const message = err instanceof Error && err.message ? err.message : "Failed to upload logo.";
       toast.error(message);
     },
   });

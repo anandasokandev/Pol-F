@@ -68,8 +68,9 @@ export function PlansView() {
 
   const [createOpen, setCreateOpen] = React.useState(false);
   const [planName, setPlanName] = React.useState("");
-  const [monthlyPrice, setMonthlyPrice] = React.useState("599");
-  const [yearlyPrice, setYearlyPrice] = React.useState("5990");
+  const [pricingModel, setPricingModel] = React.useState<"Flat" | "Per-Centre">("Per-Centre");
+  const [monthlyPrice, setMonthlyPrice] = React.useState("99");
+  const [yearlyPrice, setYearlyPrice] = React.useState("999");
 
   const effectiveStatus =
     statusFilter !== "Status" ? statusFilter : activeTab !== "All" ? activeTab : undefined;
@@ -97,6 +98,7 @@ export function PlansView() {
     if (!planName.trim()) return;
     await createMutation.mutateAsync({
       name: planName.trim(),
+      pricing_model: pricingModel,
       monthly_price: Number(monthlyPrice) || 0,
       yearly_price: Number(yearlyPrice) || 0,
     });
@@ -286,7 +288,12 @@ export function PlansView() {
                                   Custom
                                 </span>
                               ) : (
-                                `₹${Number(plan.monthly_price ?? 0).toLocaleString("en-IN")}`
+                                <span>
+                                  ₹{Number(plan.monthly_price ?? 0).toLocaleString("en-IN")}
+                                  {plan.pricing_model === "Per-Centre" ? (
+                                    <span className="ml-1 text-xs text-[#6B7280]">/ centre</span>
+                                  ) : null}
+                                </span>
                               )}
                             </td>
                             <td className="px-4 py-4 text-[#111827]">
@@ -295,7 +302,12 @@ export function PlansView() {
                                   Custom
                                 </span>
                               ) : (
-                                `₹${Number(plan.yearly_price ?? 0).toLocaleString("en-IN")}`
+                                <span>
+                                  ₹{Number(plan.yearly_price ?? 0).toLocaleString("en-IN")}
+                                  {plan.pricing_model === "Per-Centre" ? (
+                                    <span className="ml-1 text-xs text-[#6B7280]">/ centre</span>
+                                  ) : null}
+                                </span>
                               )}
                             </td>
                             <td className="px-4 py-4 text-[#374151]">
@@ -402,10 +414,36 @@ export function PlansView() {
                 className="border-input h-10 w-full rounded-lg border px-3 text-sm"
               />
             </div>
+            <div className="space-y-1.5">
+              <label htmlFor="new_pricing_model" className="text-sm font-medium">
+                Pricing Model
+              </label>
+              <select
+                id="new_pricing_model"
+                value={pricingModel}
+                onChange={(e) => {
+                  const next = e.target.value as "Flat" | "Per-Centre";
+                  setPricingModel(next);
+                  if (next === "Per-Centre") {
+                    setMonthlyPrice("99");
+                    setYearlyPrice("999");
+                  } else {
+                    setMonthlyPrice("299");
+                    setYearlyPrice("2999");
+                  }
+                }}
+                className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+              >
+                <option value="Per-Centre">Per-Centre (e.g. ₹99 / centre / month)</option>
+                <option value="Flat">Flat Rate (whole organisation)</option>
+              </select>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label htmlFor="new_monthly_price" className="text-sm font-medium">
-                  Monthly Price (₹)
+                  {pricingModel === "Per-Centre"
+                    ? "Monthly / Centre (₹)"
+                    : "Monthly Flat Price (₹)"}
                 </label>
                 <input
                   id="new_monthly_price"
@@ -417,7 +455,7 @@ export function PlansView() {
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="new_yearly_price" className="text-sm font-medium">
-                  Yearly Price (₹)
+                  {pricingModel === "Per-Centre" ? "Yearly / Centre (₹)" : "Yearly Flat Price (₹)"}
                 </label>
                 <input
                   id="new_yearly_price"

@@ -3,16 +3,15 @@
 import {
   Bell,
   Building2,
-  Car,
   ChevronDown,
   FlaskConical,
   Home,
   IndianRupee,
   LogOut,
-  Receipt,
   RefreshCw,
   Search,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   UserCheck,
   Users,
@@ -34,9 +33,8 @@ export type OwnerTab =
   | "dashboard"
   | "tests"
   | "customers"
-  | "vehicles"
   | "renewals"
-  | "billing"
+  | "insurance"
   | "finance"
   | "reports"
   | "centres"
@@ -46,20 +44,18 @@ export type OwnerTab =
 const OWNER_NAV_ITEMS: {
   id: OwnerTab;
   label: string;
-  href?: string;
+  href: string;
   icon: typeof Home;
 }[] = [
-  { id: "dashboard", label: "Dashboard", href: "/owner", icon: Home },
-  { id: "tests", label: "Tests", href: "/owner/tests", icon: FlaskConical },
-  { id: "customers", label: "Customers", href: "/owner/customers", icon: UserCheck },
-  { id: "vehicles", label: "Vehicles", icon: Car },
-  { id: "renewals", label: "Renewals", href: "/owner/renewals", icon: RefreshCw },
-  { id: "billing", label: "Billing", href: "/owner/billing", icon: Receipt },
-  { id: "finance", label: "Finance", href: "/owner/finance", icon: IndianRupee },
-  { id: "reports", label: "Reports", href: "/owner/reports", icon: SlidersHorizontal },
-  { id: "centres", label: "Centres", href: "/owner/centres", icon: Building2 },
-  { id: "staff", label: "Staff", href: "/owner/staff", icon: Users },
-  { id: "settings", label: "Settings", href: "/owner/settings", icon: Settings },
+  { id: "dashboard", label: "Dashboard", href: "/desk", icon: Home },
+  { id: "tests", label: "Tests", href: "/desk/tests", icon: FlaskConical },
+  { id: "customers", label: "Customers", href: "/desk/customers", icon: UserCheck },
+  { id: "renewals", label: "Renewals", href: "/desk/renewals", icon: RefreshCw },
+  { id: "insurance", label: "Insurance", href: "/desk/insurance", icon: ShieldCheck },
+  { id: "finance", label: "Finance", href: "/desk/finance", icon: IndianRupee },
+  { id: "reports", label: "Reports", href: "/desk/reports", icon: SlidersHorizontal },
+  { id: "centres", label: "Centres", href: "/desk/centres", icon: Building2 },
+  { id: "staff", label: "Staff", href: "/desk/staff", icon: Users },
 ];
 
 export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab }) {
@@ -77,7 +73,7 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <Link href="/owner" className="flex items-center gap-2.5">
+      <Link href="/desk" className="flex items-center gap-2.5">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF9D6]">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
             <path
@@ -105,25 +101,11 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
             ? "inline-flex shrink-0 items-center gap-2 rounded-full bg-[#104D45] px-4 py-2 text-sm font-medium text-white transition-colors"
             : "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]";
 
-          if (item.href) {
-            return (
-              <Link key={item.id} href={item.href} className={cls}>
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          }
-
           return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => toast.info(`${item.label} view is coming soon.`)}
-              className={cls}
-            >
+            <Link key={item.id} href={item.href} className={cls}>
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{item.label}</span>
-            </button>
+            </Link>
           );
         })}
       </nav>
@@ -168,6 +150,13 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
               </div>
               <div className="text-xs font-normal text-[#6B7280]">{user?.phone ?? ""}</div>
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/desk/settings" className="flex items-center">
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Settings</span>
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => logoutMutation.mutate()}

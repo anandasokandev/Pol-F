@@ -31,8 +31,15 @@ export function useLogin(redirectTo?: string | null) {
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.session(), user);
       toast.success("Signed in successfully.");
-      const fallbackRoute = user.is_superadmin ? "/superadmin" : "/owner";
-      router.replace(sanitizeRedirectPath(redirectTo, fallbackRoute));
+      const fallbackRoute = user.is_superadmin ? "/superadmin" : "/desk";
+      const sanitized = sanitizeRedirectPath(redirectTo, fallbackRoute);
+      const targetRoute =
+        !user.is_superadmin && sanitized.startsWith("/superadmin")
+          ? "/desk"
+          : user.is_superadmin && sanitized.startsWith("/desk")
+            ? "/superadmin"
+            : sanitized;
+      router.replace(targetRoute);
       router.refresh();
     },
   });

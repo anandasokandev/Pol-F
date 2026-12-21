@@ -1,0 +1,1155 @@
+"use client";
+
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  Calendar,
+  Check,
+  ChevronDown,
+  Clock,
+  Layers,
+  Link2,
+  Loader2,
+  MessageCircle,
+  Phone,
+  Plus,
+  Search,
+  TrendingUp,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { toast } from "sonner";
+
+import { InsuranceEnquiriesTab } from "@/components/owner/insurance-enquiries-tab";
+import { OwnerHeader } from "@/components/owner/owner-header";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/features/auth/hooks/use-auth";
+import {
+  useCreateInsuranceEnquiry,
+  useCreateInsurancePolicy,
+  useOwnerInsurance,
+  useUpdateInsuranceEnquiryStatus,
+} from "@/features/owner/hooks/use-owner";
+import { ownerService } from "@/features/owner/services/owner.service";
+import { cn, formatDate } from "@/lib/utils";
+
+const INSURANCE_SUB_TABS = ["Overview", "Enquiries", "Policies", "Renewals", "Reports"] as const;
+type InsuranceSubTab = (typeof INSURANCE_SUB_TABS)[number];
+
+export function OwnerInsuranceView() {
+  const router = useRouter();
+  const { data: user, isLoading: isSessionLoading } = useSession();
+
+  const [subTab, setSubTab] = React.useState<InsuranceSubTab>("Overview");
+  const [selectedCentreId, setSelectedCentreId] = React.useState<string>("all");
+  const [periodLabel, setPeriodLabel] = React.useState("This month");
+
+  // Modals
+  const [isEnquiryModalOpen, setIsEnquiryModalOpen] = React.useState(false);
+  const [isPolicyModalOpen, setIsPolicyModalOpen] = React.useState(false);
+
+  // Enquiry form
+  const [enqCentreId, setEnqCentreId] = React.useState("");
+  const [enqName, setEnqName] = React.useState("");
+  const [enqPhone, setEnqPhone] = React.useState("");
+  const [enqRc, setEnqRc] = React.useState("");
+  const [enqAssigned, setEnqAssigned] = React.useState("");
+  const [enqFollowup, setEnqFollowup] = React.useState("");
+  const [enqNotes, setEnqNotes] = React.useState("");
+  const [enqType, setEnqType] = React.useState<"New Policy" | "Renewal">("Renewal");
+  const [enqVehicleType, setEnqVehicleType] = React.useState("Car / LMV");
+  const [enqFuelType] = React.useState("Petrol");
+  const [enqCoverage, setEnqCoverage] = React.useState("Not decided");
+  const [enqCurrentExpiry, setEnqCurrentExpiry] = React.useState("");
+  const [enqFollowupDate, setEnqFollowupDate] = React.useState("");
+  const [enqFollowupTime, setEnqFollowupTime] = React.useState("10:30");
+  const [enqConsent, setEnqConsent] = React.useState(true);
+  const [enqMatchedRecord, setEnqMatchedRecord] = React.useState(false);
+  const [isSearchingRc, setIsSearchingRc] = React.useState(false);
+  const [convertingEnquiryId, setConvertingEnquiryId] = React.useState<string | null>(null);
+
+  // Policy form
+  const [polCentreId, setPolCentreId] = React.useState("");
+  const [polName, setPolName] = React.useState("");
+  const [polPhone, setPolPhone] = React.useState("");
+  const [polRc, setPolRc] = React.useState("");
+  const [polInsurer, setPolInsurer] = React.useState("Bajaj Allianz");
+  const [polNumber, setPolNumber] = React.useState("");
+  const [polType, setPolType] = React.useState("Comprehensive");
+  const [polPremium, setPolPremium] = React.useState("");
+  const [polExpiry, setPolExpiry] = React.useState("");
+
+  React.useEffect(() => {
+    if (!isSessionLoading && user?.is_superadmin) {
+      router.replace("/superadmin");
+    } else if (!isSessionLoading && !user) {
+      router.replace("/login");
+    }
+  }, [isSessionLoading, user, router]);
+
+  const { data: ins, isLoading, isError, refetch } = useOwnerInsurance(selectedCentreId);
+  const createEnquiryMutation = useCreateInsuranceEnquiry();
+  const updateEnquiryStatusMutation = useUpdateInsuranceEnquiryStatus();
+  const createPolicyMutation = useCreateInsurancePolicy();
+
+  const centres = React.useMemo(() => ins?.centres ?? [], [ins?.centres]);
+  const activeCentre = centres.find((c) => c.id === selectedCentreId);
+
+  React.useEffect(() => {
+    const first = centres[0];
+    if (first) {
+      if (!enqCentreId) setEnqCentreId(first.id);
+      if (!polCentreId) setPolCentreId(first.id);
+    }
+  }, [centres, enqCentreId, polCentreId]);
+
+  const handleSearchRcForEnquiry = async () => {
+    const cleanRc = enqRc.trim().toUpperCase();
+    if (cleanRc.length < 4) {
+      toast.error("Enter at least 4 characters of the vehicle registration number.");
+      return;
+    }
+    setIsSearchingRc(true);
+    setEnqMatchedRecord(false);
+    try {
+      const res = await ownerService.listPucRecords({
+        search: cleanRc,
+        page: 1,
+        page_size: 5,
+      });
+      const match =
+        res.items.find(
+          (r) => r.rc_number.replace(/\s+/g, "").toUpperCase() === cleanRc.replace(/\s+/g, "")
+        ) ?? res.items[0];
+      if (match) {
+        setEnqName(match.customer_name);
+        setEnqPhone(match.customer_phone);
+        setEnqVehicleType(match.vehicle_type || "Car / LMV");
+        if (match.centre_id) setEnqCentreId(match.centre_id);
+        setEnqMatchedRecord(true);
+      } else {
+        toast.info("No existing PUC vehicle record found. Enter customer details manually.");
+      }
+    } catch {
+      toast.error("Failed to look up vehicle registration.");
+    } finally {
+      setIsSearchingRc(false);
+    }
+  };
+
+  const handleCreateEnquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!enqCentreId || !enqName.trim() || !enqPhone.trim() || !enqRc.trim()) {
+      toast.error("Please fill vehicle registration, centre, customer name, and mobile number.");
+      return;
+    }
+    if (!enqConsent) {
+      toast.error("Please confirm customer contact consent.");
+      return;
+    }
+    const combinedFollowup = enqFollowupDate
+      ? new Date(`${enqFollowupDate}T${enqFollowupTime || "10:30"}`).toISOString()
+      : enqFollowup
+        ? new Date(enqFollowup).toISOString()
+        : null;
+    const noteParts = [
+      enqCoverage !== "Not decided" ? `Coverage: ${enqCoverage}` : null,
+      enqCurrentExpiry ? `Current Expiry: ${enqCurrentExpiry}` : null,
+      enqNotes.trim() || null,
+    ].filter(Boolean);
+
+    await createEnquiryMutation.mutateAsync({
+      centre_id: enqCentreId,
+      customer_name: enqName.trim(),
+      customer_phone: enqPhone.trim(),
+      rc_number: enqRc.trim().toUpperCase(),
+      enquiry_type: enqType,
+      source: enqMatchedRecord ? "PUC Records" : "Direct",
+      vehicle_type: enqVehicleType,
+      fuel_type: enqFuelType,
+      assigned_to: enqAssigned.trim() || null,
+      followup_at: combinedFollowup,
+      notes: noteParts.join(" | ") || null,
+    });
+    setEnqName("");
+    setEnqPhone("");
+    setEnqRc("");
+    setEnqAssigned("");
+    setEnqFollowup("");
+    setEnqFollowupDate("");
+    setEnqCurrentExpiry("");
+    setEnqNotes("");
+    setEnqMatchedRecord(false);
+    setIsEnquiryModalOpen(false);
+  };
+
+  const handleCreatePolicy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !polCentreId ||
+      !polName.trim() ||
+      !polPhone.trim() ||
+      !polRc.trim() ||
+      !polInsurer.trim() ||
+      !polExpiry
+    ) {
+      toast.error("Please fill all required policy fields.");
+      return;
+    }
+    await createPolicyMutation.mutateAsync({
+      centre_id: polCentreId,
+      customer_name: polName.trim(),
+      customer_phone: polPhone.trim(),
+      rc_number: polRc.trim().toUpperCase(),
+      insurer: polInsurer.trim(),
+      policy_number: polNumber.trim() || null,
+      policy_type: polType,
+      premium_amount: Number(polPremium) || 0,
+      expiry_date: polExpiry,
+    });
+    if (convertingEnquiryId) {
+      await updateEnquiryStatusMutation.mutateAsync({
+        enquiryId: convertingEnquiryId,
+        status: "Converted",
+        remark: `Converted to ${polType} policy with ${polInsurer.trim()}`,
+      });
+      setConvertingEnquiryId(null);
+    }
+    setPolName("");
+    setPolPhone("");
+    setPolRc("");
+    setPolNumber("");
+    setPolPremium("");
+    setPolExpiry("");
+    setIsPolicyModalOpen(false);
+  };
+
+  if (isSessionLoading || !user || user.is_superadmin) {
+    return (
+      <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="w-full space-y-6">
+          <Skeleton className="h-12 w-full rounded-full" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Skeleton className="h-36 rounded-3xl" />
+            <Skeleton className="h-36 rounded-3xl" />
+            <Skeleton className="h-36 rounded-3xl" />
+            <Skeleton className="h-36 rounded-3xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-5 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full space-y-5">
+        <OwnerHeader activeTab="insurance" />
+
+        {/* Page Title & Action Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">
+            {subTab === "Enquiries" ? "Enquiries & Leads" : "Insurance"}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] hover:bg-[#DCF7C5]"
+                >
+                  <Building2 className="h-4 w-4 text-[#104D45]" />
+                  <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
+                  <ChevronDown className="h-4 w-4 text-[#4B5563]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => setSelectedCentreId("all")}>
+                  All Centres ({centres.length})
+                </DropdownMenuItem>
+                {centres.map((c) => (
+                  <DropdownMenuItem key={c.id} onClick={() => setSelectedCentreId(c.id)}>
+                    {c.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                >
+                  <Calendar className="h-4 w-4 text-[#4B5563]" />
+                  <span>{periodLabel}</span>
+                  <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setPeriodLabel("This month")}>
+                  This month
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPeriodLabel("Last 3 months")}>
+                  Last 3 months
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPeriodLabel("All time")}>
+                  All time
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <button
+              type="button"
+              onClick={() => setIsEnquiryModalOpen(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+            >
+              <Plus className="h-4 w-4 text-[#374151]" />
+              <span>New Enquiry</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsPolicyModalOpen(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs hover:bg-[#0D4039]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Policy</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Sub-Tabs */}
+        <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-[#EAECEF]/70 p-1 sm:w-fit">
+          {INSURANCE_SUB_TABS.map((tab) => {
+            const isActive = tab === subTab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setSubTab(tab)}
+                className={
+                  isActive
+                    ? "rounded-full bg-[#104D45] px-5 py-2 text-sm font-semibold text-white shadow-2xs transition-colors"
+                    : "rounded-full px-5 py-2 text-sm font-medium text-[#374151] transition-colors hover:text-[#111827]"
+                }
+              >
+                {tab}
+              </button>
+            );
+          })}
+        </div>
+
+        {isError ? (
+          <div className="rounded-3xl border border-[#FEE2E2] bg-white p-8 text-center">
+            <p className="text-sm font-medium text-[#991B1B]">Unable to load insurance data.</p>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="mt-3 rounded-full bg-[#104D45] px-4 py-2 text-xs font-semibold text-white"
+            >
+              Retry
+            </button>
+          </div>
+        ) : subTab === "Overview" ? (
+          <>
+            {/* 4 KPI Cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {/* Open Enquiries (Lime Gradient) */}
+              <div className="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-5 text-[#111827] shadow-xs">
+                <div className="flex items-start justify-between">
+                  <span className="text-sm font-medium text-[#111827]">Open Enquiries</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#111827]">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </div>
+                <div className="my-3 text-[34px] font-bold tracking-tight">
+                  {isLoading ? "—" : (ins?.open_enquiries_count ?? 0).toLocaleString("en-IN")}
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-[#166534]">
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    {ins?.new_enquiries_this_week ?? 0} new this week
+                  </span>
+                </div>
+              </div>
+
+              {/* Follow-ups Today */}
+              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
+                <div className="flex items-start justify-between">
+                  <span className="text-sm font-medium text-[#374151]">Follow-ups Today</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </div>
+                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
+                  {isLoading ? "—" : (ins?.followups_today_count ?? 0).toLocaleString("en-IN")}
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#92400E]">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    {ins?.overdue_followups_count ?? 0} overdue
+                  </span>
+                </div>
+              </div>
+
+              {/* Active Policies */}
+              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
+                <div className="flex items-start justify-between">
+                  <span className="text-sm font-medium text-[#374151]">Active Policies</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </div>
+                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
+                  {isLoading ? "—" : (ins?.active_policies_count ?? 0).toLocaleString("en-IN")}
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+                    <Layers className="h-3.5 w-3.5" />
+                    Across all centres
+                  </span>
+                </div>
+              </div>
+
+              {/* Upcoming Renewals */}
+              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
+                <div className="flex items-start justify-between">
+                  <span className="text-sm font-medium text-[#374151]">Upcoming Renewals</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </div>
+                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
+                  {isLoading ? "—" : (ins?.upcoming_renewals_count ?? 0).toLocaleString("en-IN")}
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+                    <Calendar className="h-3.5 w-3.5" />
+                    Next 30 days
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Middle Row: Conversion Chart + Today's Pending Follow-ups */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              {/* Enquiry Conversion */}
+              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-[#111827]">Enquiry Conversion</h2>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
+                    Monthly
+                    <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                  </span>
+                </div>
+
+                <div className="h-[240px] w-full">
+                  {isLoading ? (
+                    <Skeleton className="h-full w-full rounded-2xl" />
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart
+                        data={ins?.conversion_series ?? []}
+                        margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                        <XAxis
+                          dataKey="month"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: "#6B7280", fontSize: 12 }}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          allowDecimals={false}
+                          tick={{ fill: "#6B7280", fontSize: 12 }}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: "12px",
+                            borderColor: "#E5E7EB",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Bar
+                          dataKey="enquiries"
+                          name="Enquiries"
+                          fill="#9EE647"
+                          radius={[8, 8, 0, 0]}
+                          maxBarSize={36}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="converted"
+                          name="Converted"
+                          stroke="#104D45"
+                          strokeWidth={2.5}
+                          dot={{ r: 4, fill: "#FFFFFF", stroke: "#104D45", strokeWidth: 2 }}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+
+                <div className="mt-4 flex items-center justify-center gap-6 text-xs font-medium text-[#4B5563]">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2.5 w-5 rounded-sm bg-[#9EE647]" />
+                    Enquiries
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full border-2 border-[#104D45] bg-white" />
+                    Converted
+                  </span>
+                </div>
+              </div>
+
+              {/* Today's Pending Follow-ups */}
+              <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-[#111827]">
+                    Today&apos;s Pending Follow-ups
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setSubTab("Enquiries")}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#104D45] hover:underline"
+                  >
+                    <span>View all</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E5E7EB] text-xs font-semibold text-[#6B7280]">
+                        <th className="py-2.5 pr-3">Customer</th>
+                        <th className="py-2.5 pr-3">Registration</th>
+                        <th className="py-2.5 pr-3">Centre</th>
+                        <th className="py-2.5 pr-3">Assigned</th>
+                        <th className="py-2.5 pr-3">Status</th>
+                        <th className="py-2.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F3F4F6]">
+                      {(ins?.pending_followups ?? []).length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-10 text-center text-sm text-[#6B7280]">
+                            No pending insurance follow-ups. Click &ldquo;+ New Enquiry&rdquo; to
+                            add one.
+                          </td>
+                        </tr>
+                      ) : (
+                        (ins?.pending_followups ?? []).map((enq) => (
+                          <tr key={enq.id} className="hover:bg-[#F9FAFB]">
+                            <td className="py-3 pr-3 font-medium text-[#111827]">
+                              {enq.customer_name}
+                            </td>
+                            <td className="py-3 pr-3 text-[#374151]">{enq.rc_number}</td>
+                            <td className="py-3 pr-3 text-[#4B5563]">{enq.centre_name}</td>
+                            <td className="py-3 pr-3 text-[#4B5563]">{enq.assigned_to ?? "—"}</td>
+                            <td className="py-3 pr-3">
+                              {enq.is_overdue ? (
+                                <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-xs font-semibold text-[#92400E]">
+                                  Overdue
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-[#E5F9D4] px-2.5 py-1 text-xs font-semibold text-[#166534]">
+                                  Pending
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <a
+                                  href={`https://wa.me/${enq.customer_phone.replace(/\D/g, "")}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534]"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                </a>
+                                <a
+                                  href={`tel:${enq.customer_phone}`}
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151]"
+                                >
+                                  <Phone className="h-3.5 w-3.5" />
+                                </a>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Card: Upcoming Insurance Renewals */}
+            <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-[#111827]">Upcoming Insurance Renewals</h2>
+                <button
+                  type="button"
+                  onClick={() => setSubTab("Renewals")}
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-[#104D45] hover:underline"
+                >
+                  <span>View all</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[780px] text-left text-sm">
+                  <thead>
+                    <tr className="rounded-xl bg-[#F3F4F6]/80 text-xs font-semibold text-[#374151]">
+                      <th className="rounded-l-xl px-4 py-3">RC Number</th>
+                      <th className="px-4 py-3">Customer</th>
+                      <th className="px-4 py-3">Insurer</th>
+                      <th className="px-4 py-3">Policy Expiry</th>
+                      <th className="px-4 py-3">Centre</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="rounded-r-xl px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {(ins?.upcoming_renewals ?? []).length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-10 text-center text-sm text-[#6B7280]">
+                          No upcoming insurance policy renewals in the next 30 days.
+                        </td>
+                      </tr>
+                    ) : (
+                      (ins?.upcoming_renewals ?? []).map((pol) => (
+                        <tr key={pol.id} className="hover:bg-[#F9FAFB]">
+                          <td className="px-4 py-3.5 font-semibold text-[#111827]">
+                            {pol.rc_number}
+                          </td>
+                          <td className="px-4 py-3.5 text-[#111827]">{pol.customer_name}</td>
+                          <td className="px-4 py-3.5 text-[#4B5563]">{pol.insurer}</td>
+                          <td className="px-4 py-3.5 text-[#4B5563]">
+                            {formatDate(pol.expiry_date)}
+                          </td>
+                          <td className="px-4 py-3.5 text-[#4B5563]">{pol.centre_name}</td>
+                          <td className="px-4 py-3.5">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+                              <Check className="h-3.5 w-3.5" />
+                              {pol.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <a
+                                href={`https://wa.me/${pol.customer_phone.replace(/\D/g, "")}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534]"
+                              >
+                                <MessageCircle className="h-4 w-4" />
+                              </a>
+                              <a
+                                href={`tel:${pol.customer_phone}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151]"
+                              >
+                                <Phone className="h-4 w-4" />
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        ) : subTab === "Enquiries" ? (
+          <InsuranceEnquiriesTab
+            enquiries={ins?.enquiries ?? []}
+            centres={centres}
+            staffNames={ins?.staff_names ?? []}
+            selectedCentreId={selectedCentreId}
+            onSelectCentreId={setSelectedCentreId}
+            onConvertToPolicy={(enq) => {
+              setConvertingEnquiryId(enq.id);
+              setPolCentreId(enq.centre_id);
+              setPolName(enq.customer_name);
+              setPolPhone(enq.customer_phone);
+              setPolRc(enq.rc_number);
+              setIsPolicyModalOpen(true);
+            }}
+          />
+        ) : (
+          <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs">
+            <h2 className="mb-4 text-lg font-bold text-[#111827]">
+              {subTab === "Renewals" ? "Upcoming Policy Renewals" : "Insurance Policies"}
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-left text-sm">
+                <thead>
+                  <tr className="rounded-xl bg-[#F3F4F6]/80 text-xs font-semibold text-[#374151]">
+                    <th className="rounded-l-xl px-4 py-3">RC Number</th>
+                    <th className="px-4 py-3">Customer</th>
+                    <th className="px-4 py-3">Insurer</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Premium</th>
+                    <th className="px-4 py-3">Expiry</th>
+                    <th className="rounded-r-xl px-4 py-3 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F4F6]">
+                  {(subTab === "Renewals" ? (ins?.upcoming_renewals ?? []) : (ins?.policies ?? []))
+                    .length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-sm text-[#6B7280]">
+                        No policies found. Click &ldquo;+ Add Policy&rdquo; to add one.
+                      </td>
+                    </tr>
+                  ) : (
+                    (subTab === "Renewals"
+                      ? (ins?.upcoming_renewals ?? [])
+                      : (ins?.policies ?? [])
+                    ).map((pol) => (
+                      <tr key={pol.id} className="hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-3.5 font-semibold text-[#111827]">
+                          {pol.rc_number}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#111827]">{pol.customer_name}</td>
+                        <td className="px-4 py-3.5 text-[#4B5563]">{pol.insurer}</td>
+                        <td className="px-4 py-3.5 text-[#4B5563]">{pol.policy_type}</td>
+                        <td className="px-4 py-3.5 font-medium text-[#111827]">
+                          ₹{pol.premium_amount.toLocaleString("en-IN")}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#4B5563]">
+                          {formatDate(pol.expiry_date)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+                            {pol.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* New Enquiry Modal */}
+      <Dialog open={isEnquiryModalOpen} onOpenChange={setIsEnquiryModalOpen}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[540px]">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-[#111827]">New Enquiry</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreateEnquiry} className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#111827]">
+                Vehicle Registration Number <span className="text-red-500">*</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={enqRc}
+                  onChange={(e) => {
+                    setEnqRc(e.target.value.toUpperCase());
+                    setEnqMatchedRecord(false);
+                  }}
+                  placeholder="KL 07 AB 1234"
+                  className="h-10 flex-1 rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm font-medium text-[#111827] uppercase outline-none focus:border-[#104D45]"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleSearchRcForEnquiry()}
+                  disabled={isSearchingRc}
+                  title="Search existing vehicle and customer"
+                  className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-[#104D45] text-white hover:bg-[#0B3B35] disabled:opacity-60"
+                >
+                  {isSearchingRc ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Search className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {enqMatchedRecord ? (
+                <div className="mt-2 flex items-center gap-2 rounded-xl bg-[#E5F9D4] px-3 py-2 text-xs font-semibold text-[#166534]">
+                  <Link2 className="h-3.5 w-3.5" />
+                  <span>Existing vehicle and customer found</span>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  Customer Name
+                </label>
+                <input
+                  type="text"
+                  value={enqName}
+                  onChange={(e) => setEnqName(e.target.value)}
+                  placeholder="Ajay Menon"
+                  className={cn(
+                    "h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45]",
+                    enqMatchedRecord ? "bg-[#E5F9D4]/50" : "bg-[#F9FAFB]"
+                  )}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  Mobile Number
+                </label>
+                <input
+                  type="tel"
+                  value={enqPhone}
+                  onChange={(e) => setEnqPhone(e.target.value)}
+                  placeholder="+91 98•••• 12345"
+                  className={cn(
+                    "h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm text-[#111827] outline-none focus:border-[#104D45]",
+                    enqMatchedRecord ? "bg-[#E5F9D4]/50" : "bg-[#F9FAFB]"
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  Vehicle Type
+                </label>
+                <select
+                  value={enqVehicleType}
+                  onChange={(e) => setEnqVehicleType(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm text-[#111827]"
+                >
+                  <option value="Car / LMV">Car / LMV</option>
+                  <option value="Two Wheeler">Two Wheeler</option>
+                  <option value="Three Wheeler">Three Wheeler</option>
+                  <option value="Light Commercial Vehicle">Light Commercial Vehicle</option>
+                  <option value="Heavy Vehicle">Heavy Vehicle</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">Centre</label>
+                <select
+                  value={enqCentreId}
+                  onChange={(e) => setEnqCentreId(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm text-[#111827]"
+                >
+                  {centres.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  Enquiry Type
+                </label>
+                <select
+                  value={enqType}
+                  onChange={(e) => setEnqType(e.target.value as "New Policy" | "Renewal")}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm text-[#111827]"
+                >
+                  <option value="Renewal">Renewal</option>
+                  <option value="New Policy">New Policy</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  Required Coverage
+                </label>
+                <select
+                  value={enqCoverage}
+                  onChange={(e) => setEnqCoverage(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm text-[#111827]"
+                >
+                  <option value="Not decided">Not decided</option>
+                  <option value="Comprehensive">Comprehensive</option>
+                  <option value="Third Party">Third Party</option>
+                  <option value="Zero Depreciation">Zero Depreciation</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  Current Policy Expiry{" "}
+                  <span className="font-normal text-[#6B7280]">(Optional)</span>
+                </label>
+                <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3">
+                  <Calendar className="h-4 w-4 shrink-0 text-[#6B7280]" />
+                  <input
+                    type="date"
+                    value={enqCurrentExpiry}
+                    onChange={(e) => setEnqCurrentExpiry(e.target.value)}
+                    className="w-full text-sm text-[#111827] outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  Assigned Staff
+                </label>
+                <select
+                  value={enqAssigned}
+                  onChange={(e) => setEnqAssigned(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm text-[#111827]"
+                >
+                  <option value="">{user?.name ? `${user.name} (You)` : "Select staff"}</option>
+                  {(ins?.staff_names ?? []).map((name) => (
+                    <option key={name} value={name}>
+                      {name === user?.name ? `${name} (You)` : name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                Next Follow-up <span className="font-normal text-[#6B7280]">(Optional)</span>
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3">
+                  <Calendar className="h-4 w-4 shrink-0 text-[#6B7280]" />
+                  <input
+                    type="date"
+                    value={enqFollowupDate}
+                    onChange={(e) => setEnqFollowupDate(e.target.value)}
+                    className="w-full text-sm text-[#111827] outline-none"
+                  />
+                </div>
+                <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3">
+                  <Clock className="h-4 w-4 shrink-0 text-[#6B7280]" />
+                  <input
+                    type="time"
+                    value={enqFollowupTime}
+                    onChange={(e) => setEnqFollowupTime(e.target.value)}
+                    className="w-full text-sm text-[#111827] outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                Remarks <span className="font-normal text-[#6B7280]">(Optional)</span>
+              </label>
+              <textarea
+                rows={2}
+                value={enqNotes}
+                onChange={(e) => setEnqNotes(e.target.value)}
+                placeholder="Enter remarks"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-white p-3 text-sm text-[#111827] outline-none focus:border-[#104D45]"
+              />
+            </div>
+
+            <label className="flex cursor-pointer items-start gap-2.5 border-t border-[#F3F4F6] pt-3">
+              <input
+                type="checkbox"
+                checked={enqConsent}
+                onChange={(e) => setEnqConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-[#D1D5DB]"
+              />
+              <div>
+                <div className="text-xs font-semibold text-[#111827]">
+                  Customer agrees to be contacted about this enquiry
+                </div>
+                <div className="text-[11px] text-[#6B7280]">
+                  Follow-up reminders respect contact consent.
+                </div>
+              </div>
+            </label>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-2 text-xs text-[#6B7280]">
+                <span>Status:</span>
+                <span className="rounded-full bg-[#E5F9D4] px-2.5 py-0.5 font-semibold text-[#166534]">
+                  New
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEnquiryModalOpen(false)}
+                  className="h-10 rounded-full border border-[#E5E7EB] px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createEnquiryMutation.isPending}
+                  className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0B3B35] disabled:opacity-60"
+                >
+                  {createEnquiryMutation.isPending ? "Creating..." : "Create Enquiry"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Policy Modal */}
+      <Dialog open={isPolicyModalOpen} onOpenChange={setIsPolicyModalOpen}>
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader>
+            <DialogTitle>Add Insurance Policy</DialogTitle>
+            <DialogDescription>Record an active motor insurance policy.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreatePolicy} className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Centre</label>
+                <select
+                  value={polCentreId}
+                  onChange={(e) => setPolCentreId(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                >
+                  {centres.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">RC Number</label>
+                <input
+                  type="text"
+                  value={polRc}
+                  onChange={(e) => setPolRc(e.target.value.toUpperCase())}
+                  placeholder="KL 07 AB 1234"
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm uppercase"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Customer Name
+                </label>
+                <input
+                  type="text"
+                  value={polName}
+                  onChange={(e) => setPolName(e.target.value)}
+                  placeholder="Ajay Menon"
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Phone</label>
+                <input
+                  type="tel"
+                  value={polPhone}
+                  onChange={(e) => setPolPhone(e.target.value)}
+                  placeholder="+919876543210"
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Insurer</label>
+                <input
+                  type="text"
+                  value={polInsurer}
+                  onChange={(e) => setPolInsurer(e.target.value)}
+                  placeholder="Bajaj Allianz"
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Policy Type</label>
+                <select
+                  value={polType}
+                  onChange={(e) => setPolType(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                >
+                  <option value="Comprehensive">Comprehensive</option>
+                  <option value="Third Party">Third Party</option>
+                  <option value="Own Damage">Own Damage</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Premium (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={polPremium}
+                  onChange={(e) => setPolPremium(e.target.value)}
+                  placeholder="4500"
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Expiry Date</label>
+                <input
+                  type="date"
+                  value={polExpiry}
+                  onChange={(e) => setPolExpiry(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setIsPolicyModalOpen(false)}
+                className="h-10 rounded-full border border-[#E5E7EB] px-4 text-sm font-medium text-[#374151]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createPolicyMutation.isPending}
+                className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white"
+              >
+                {createPolicyMutation.isPending ? "Saving..." : "Save Policy"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
