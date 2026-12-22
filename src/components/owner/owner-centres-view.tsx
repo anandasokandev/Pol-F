@@ -19,6 +19,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { OwnerHeader } from "@/components/owner/owner-header";
+import { AccessDeniedCard } from "@/components/shared/access-denied-card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -198,6 +199,21 @@ export function OwnerCentresView() {
     );
   }
 
+  if (user.desk_role === "Operator") {
+    return (
+      <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full space-y-5">
+          <OwnerHeader activeTab="centres" />
+          <div className="flex justify-center pt-10">
+            <AccessDeniedCard />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isOwner = !user.desk_role || user.desk_role === "Owner";
+
   return (
     <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-5 sm:px-6 lg:px-8">
       <div className="mx-auto w-full space-y-5">
@@ -207,14 +223,16 @@ export function OwnerCentresView() {
         <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
           <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">Centres</h1>
 
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Centre</span>
-          </button>
+          {isOwner ? (
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Centre</span>
+            </button>
+          ) : null}
         </div>
 
         {/* Status Filter Tabs */}

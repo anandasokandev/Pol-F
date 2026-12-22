@@ -15,6 +15,7 @@ import type {
   InsuranceOverviewResponse,
   InsurancePolicy,
   InsurancePolicyCreatePayload,
+  InsurancePolicyUpdatePayload,
   OwnerCentreCreatePayload,
   OwnerCentreDetail,
   OwnerCentreListResponse,
@@ -32,6 +33,7 @@ import type {
   OwnerStaffUpdatePayload,
   OwnerSubscriptionStatus,
   PincodeLookupResponse,
+  PolicyOcrExtractResponse,
   PucOcrExtractResponse,
   PucPhoneLookupResponse,
   PucRecordCreatePayload,
@@ -450,6 +452,44 @@ export const ownerService = {
     const res = await apiClient.post<SuccessResponse<InsurancePolicy>>(
       "/owner/insurance/policies",
       payload
+    );
+    return res.data.data;
+  },
+
+  async updateInsurancePolicy(
+    policyId: string,
+    payload: InsurancePolicyUpdatePayload
+  ): Promise<InsurancePolicy> {
+    const res = await apiClient.patch<SuccessResponse<InsurancePolicy>>(
+      `/owner/insurance/policies/${policyId}`,
+      payload
+    );
+    return res.data.data;
+  },
+
+  async uploadPolicyDocument(policyId: string, file: File): Promise<InsurancePolicy> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await apiClient.post<SuccessResponse<InsurancePolicy>>(
+      `/owner/insurance/policies/${policyId}/document`,
+      formData,
+      {
+        headers: { "Content-Type": undefined },
+      }
+    );
+    return res.data.data;
+  },
+
+  async extractPolicyOcr(file: File): Promise<PolicyOcrExtractResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await apiClient.post<SuccessResponse<PolicyOcrExtractResponse>>(
+      "/owner/insurance/policies/ocr",
+      formData,
+      {
+        headers: { "Content-Type": undefined },
+        timeout: 60_000,
+      }
     );
     return res.data.data;
   },

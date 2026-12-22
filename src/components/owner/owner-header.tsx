@@ -71,6 +71,13 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
         .toUpperCase()
     : "OW";
 
+  const visibleNavItems = OWNER_NAV_ITEMS.filter((item) => {
+    if (user?.desk_role === "Operator") {
+      return !["finance", "centres", "staff"].includes(item.id);
+    }
+    return true;
+  });
+
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <Link href="/desk" className="flex items-center gap-2.5">
@@ -94,7 +101,7 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
         aria-label="Owner navigation"
         className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-full border border-[#E5E7EB] bg-white p-1.5 shadow-xs lg:order-2 lg:w-auto"
       >
-        {OWNER_NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.id === activeTab;
           const cls = isActive

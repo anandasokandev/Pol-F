@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Download,
   Layers,
   Link2,
   Loader2,
@@ -16,6 +17,7 @@ import {
   Phone,
   Plus,
   Search,
+  Settings,
   TrendingUp,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -32,7 +34,14 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
+import {
+  type AddPolicyPrefill,
+  InsuranceAddPolicyView,
+} from "@/components/owner/insurance-add-policy-view";
 import { InsuranceEnquiriesTab } from "@/components/owner/insurance-enquiries-tab";
+import { InsurancePoliciesTab } from "@/components/owner/insurance-policies-tab";
+import { InsuranceRenewalsTab } from "@/components/owner/insurance-renewals-tab";
+import { InsuranceReportsTab } from "@/components/owner/insurance-reports-tab";
 import { OwnerHeader } from "@/components/owner/owner-header";
 import {
   Dialog,
@@ -73,6 +82,10 @@ export function OwnerInsuranceView() {
   // Modals
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = React.useState(false);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = React.useState(false);
+  const [isAddingPolicy, setIsAddingPolicy] = React.useState(false);
+  const [addPolicyPrefill, setAddPolicyPrefill] = React.useState<AddPolicyPrefill | null>(null);
+  const [jumpEnquiryId, setJumpEnquiryId] = React.useState<string | null>(null);
+  const [jumpPolicyId, setJumpPolicyId] = React.useState<string | null>(null);
 
   // Enquiry form
   const [enqCentreId, setEnqCentreId] = React.useState("");
@@ -104,6 +117,7 @@ export function OwnerInsuranceView() {
   const [polType, setPolType] = React.useState("Comprehensive");
   const [polPremium, setPolPremium] = React.useState("");
   const [polExpiry, setPolExpiry] = React.useState("");
+  const [polOdExpiry, setPolOdExpiry] = React.useState("");
 
   React.useEffect(() => {
     if (!isSessionLoading && user?.is_superadmin) {
@@ -232,6 +246,8 @@ export function OwnerInsuranceView() {
       policy_type: polType,
       premium_amount: Number(polPremium) || 0,
       expiry_date: polExpiry,
+      od_expiry_date: polOdExpiry || null,
+      tp_expiry_date: polExpiry,
     });
     if (convertingEnquiryId) {
       await updateEnquiryStatusMutation.mutateAsync({
@@ -247,6 +263,7 @@ export function OwnerInsuranceView() {
     setPolNumber("");
     setPolPremium("");
     setPolExpiry("");
+    setPolOdExpiry("");
     setIsPolicyModalOpen(false);
   };
 
@@ -273,76 +290,286 @@ export function OwnerInsuranceView() {
 
         {/* Page Title & Action Controls */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">
-            {subTab === "Enquiries" ? "Enquiries & Leads" : "Insurance"}
-          </h1>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+          {(subTab === "Renewals" || subTab === "Reports") && !isAddingPolicy ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] hover:bg-[#DCF7C5]"
+                  onClick={() => setSubTab("Overview")}
+                  className="hover:text-[#111827]"
                 >
-                  <Building2 className="h-4 w-4 text-[#104D45]" />
-                  <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                  <ChevronDown className="h-4 w-4 text-[#4B5563]" />
+                  &lt; Insurance
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={() => setSelectedCentreId("all")}>
-                  All Centres ({centres.length})
-                </DropdownMenuItem>
-                {centres.map((c) => (
-                  <DropdownMenuItem key={c.id} onClick={() => setSelectedCentreId(c.id)}>
-                    {c.name}
+                <span>/</span>
+                <span>{subTab === "Renewals" ? "Renewals Management" : "Insurance Reports"}</span>
+              </div>
+              <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">
+                {subTab === "Renewals" ? "Insurance Renewals" : "Insurance Reports"}
+              </h1>
+            </div>
+          ) : (
+            <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">
+              {isAddingPolicy
+                ? "Add Policy"
+                : subTab === "Enquiries"
+                  ? "Enquiries & Leads"
+                  : subTab === "Policies"
+                    ? "Policies Management"
+                    : "Insurance"}
+            </h1>
+          )}
+
+          {isAddingPolicy ? null : subTab === "Reports" ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+              >
+                <Download className="h-4 w-4 text-[#374151]" />
+                <span>Export PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const rows = ins?.enquiries ?? [];
+                  if (rows.length === 0) {
+                    toast.info("No enquiries to export.");
+                    return;
+                  }
+                  const headers = [
+                    "Code",
+                    "RC Number",
+                    "Customer",
+                    "Centre",
+                    "Source",
+                    "Enquiry Type",
+                    "Assigned To",
+                    "Status",
+                    "Created At",
+                  ];
+                  const csvRows = rows.map((e) => [
+                    e.code,
+                    e.rc_number,
+                    e.customer_name,
+                    e.centre_name,
+                    e.source,
+                    e.enquiry_type,
+                    e.assigned_to ?? "Unassigned",
+                    e.status,
+                    e.created_at,
+                  ]);
+                  const csv = [
+                    headers.join(","),
+                    ...csvRows.map((r) =>
+                      r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
+                    ),
+                  ].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `insurance-reports-${new Date().toISOString().slice(0, 10)}.csv`;
+                  link.click();
+                  URL.revokeObjectURL(url);
+                  toast.success("Report CSV exported.");
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+              >
+                <Download className="h-4 w-4 text-[#374151]" />
+                <span>Export CSV</span>
+              </button>
+            </div>
+          ) : subTab === "Renewals" ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => router.push("/desk/settings")}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+              >
+                <Settings className="h-4 w-4 text-[#374151]" />
+                <span>Reminder Settings</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const rows = ins?.policies ?? [];
+                  if (rows.length === 0) {
+                    toast.info("No renewal policies to export.");
+                    return;
+                  }
+                  const headers = [
+                    "RC Number",
+                    "Customer",
+                    "Phone",
+                    "Centre",
+                    "Insurer",
+                    "Coverage Type",
+                    "OD Expiry",
+                    "TP Expiry",
+                    "Status",
+                  ];
+                  const csvRows = rows.map((p) => [
+                    p.rc_number,
+                    p.customer_name,
+                    p.customer_phone,
+                    p.centre_name,
+                    p.insurer,
+                    p.policy_type,
+                    p.od_expiry_date ?? "",
+                    p.tp_expiry_date ?? p.expiry_date,
+                    p.status,
+                  ]);
+                  const csv = [
+                    headers.join(","),
+                    ...csvRows.map((r) =>
+                      r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
+                    ),
+                  ].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `insurance-renewals-${new Date().toISOString().slice(0, 10)}.csv`;
+                  link.click();
+                  URL.revokeObjectURL(url);
+                  toast.success("Renewals exported.");
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+              >
+                <Download className="h-4 w-4 text-[#374151]" />
+                <span>Export</span>
+                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] hover:bg-[#DCF7C5]"
+                  >
+                    <Building2 className="h-4 w-4 text-[#104D45]" />
+                    <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
+                    <ChevronDown className="h-4 w-4 text-[#4B5563]" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onClick={() => setSelectedCentreId("all")}>
+                    All Centres ({centres.length})
                   </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {centres.map((c) => (
+                    <DropdownMenuItem key={c.id} onClick={() => setSelectedCentreId(c.id)}>
+                      {c.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                  >
+                    <Calendar className="h-4 w-4 text-[#4B5563]" />
+                    <span>{periodLabel}</span>
+                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setPeriodLabel("This month")}>
+                    This month
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setPeriodLabel("Last 3 months")}>
+                    Last 3 months
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setPeriodLabel("All time")}>
+                    All time
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {subTab === "Policies" ? (
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                  onClick={() => {
+                    const rows = ins?.policies ?? [];
+                    if (rows.length === 0) {
+                      toast.info("No policies to export.");
+                      return;
+                    }
+                    const headers = [
+                      "RC Number",
+                      "Customer",
+                      "Policy Number",
+                      "Insurer",
+                      "Coverage Type",
+                      "Premium",
+                      "OD Expiry",
+                      "TP Expiry",
+                      "Status",
+                    ];
+                    const csvRows = rows.map((p) => [
+                      p.rc_number,
+                      p.customer_name,
+                      p.policy_number ?? "",
+                      p.insurer,
+                      p.policy_type,
+                      p.premium_amount,
+                      p.od_expiry_date ?? "",
+                      p.tp_expiry_date ?? p.expiry_date,
+                      p.status,
+                    ]);
+                    const csv = [
+                      headers.join(","),
+                      ...csvRows.map((r) =>
+                        r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
+                      ),
+                    ].join("\n");
+                    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = `insurance-policies-${new Date().toISOString().slice(0, 10)}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    toast.success("Policies exported.");
+                  }}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
                 >
-                  <Calendar className="h-4 w-4 text-[#4B5563]" />
-                  <span>{periodLabel}</span>
-                  <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                  <Download className="h-4 w-4 text-[#374151]" />
+                  <span>Export</span>
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setPeriodLabel("This month")}>
-                  This month
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setPeriodLabel("Last 3 months")}>
-                  Last 3 months
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setPeriodLabel("All time")}>
-                  All time
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsEnquiryModalOpen(true)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                >
+                  <Plus className="h-4 w-4 text-[#374151]" />
+                  <span>New Enquiry</span>
+                </button>
+              )}
 
-            <button
-              type="button"
-              onClick={() => setIsEnquiryModalOpen(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
-            >
-              <Plus className="h-4 w-4 text-[#374151]" />
-              <span>New Enquiry</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsPolicyModalOpen(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs hover:bg-[#0D4039]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Policy</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddPolicyPrefill({
+                    centreId:
+                      selectedCentreId !== "all" ? selectedCentreId : (centres[0]?.id ?? ""),
+                  });
+                  setSubTab("Policies");
+                  setIsAddingPolicy(true);
+                }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs hover:bg-[#0D4039]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Policy</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Sub-Tabs */}
@@ -353,7 +580,10 @@ export function OwnerInsuranceView() {
               <button
                 key={tab}
                 type="button"
-                onClick={() => setSubTab(tab)}
+                onClick={() => {
+                  setIsAddingPolicy(false);
+                  setSubTab(tab);
+                }}
                 className={
                   isActive
                     ? "rounded-full bg-[#104D45] px-5 py-2 text-sm font-semibold text-white shadow-2xs transition-colors"
@@ -366,7 +596,22 @@ export function OwnerInsuranceView() {
           })}
         </div>
 
-        {isError ? (
+        {isAddingPolicy ? (
+          <InsuranceAddPolicyView
+            centres={centres}
+            existingPolicies={ins?.policies ?? []}
+            prefill={addPolicyPrefill}
+            onCancel={() => {
+              setIsAddingPolicy(false);
+              setAddPolicyPrefill(null);
+            }}
+            onSuccess={() => {
+              setIsAddingPolicy(false);
+              setAddPolicyPrefill(null);
+              setSubTab("Policies");
+            }}
+          />
+        ) : isError ? (
           <div className="rounded-3xl border border-[#FEE2E2] bg-white p-8 text-center">
             <p className="text-sm font-medium text-[#991B1B]">Unable to load insurance data.</p>
             <button
@@ -699,71 +944,122 @@ export function OwnerInsuranceView() {
             staffNames={ins?.staff_names ?? []}
             selectedCentreId={selectedCentreId}
             onSelectCentreId={setSelectedCentreId}
+            initialSelectedEnquiryId={jumpEnquiryId}
             onConvertToPolicy={(enq) => {
-              setConvertingEnquiryId(enq.id);
-              setPolCentreId(enq.centre_id);
-              setPolName(enq.customer_name);
-              setPolPhone(enq.customer_phone);
-              setPolRc(enq.rc_number);
-              setIsPolicyModalOpen(true);
+              setAddPolicyPrefill({
+                enquiryId: enq.id,
+                enquiryCode: enq.code,
+                centreId: enq.centre_id,
+                customerName: enq.customer_name,
+                customerPhone: enq.customer_phone,
+                rcNumber: enq.rc_number,
+                vehicleType: enq.vehicle_type,
+              });
+              setSubTab("Policies");
+              setIsAddingPolicy(true);
+            }}
+          />
+        ) : subTab === "Policies" ? (
+          <InsurancePoliciesTab
+            policies={ins?.policies ?? []}
+            enquiries={ins?.enquiries ?? []}
+            centres={centres}
+            selectedCentreId={selectedCentreId}
+            onSelectCentreId={setSelectedCentreId}
+            initialViewingPolicyId={jumpPolicyId}
+            onCreateRenewalEnquiry={(pol) => {
+              setEnqCentreId(pol.centre_id);
+              setEnqRc(pol.rc_number);
+              setEnqName(pol.customer_name);
+              setEnqPhone(pol.customer_phone);
+              setEnqType("Renewal");
+              setEnqCurrentExpiry(pol.tp_expiry_date ?? pol.expiry_date);
+              setIsEnquiryModalOpen(true);
+            }}
+          />
+        ) : subTab === "Renewals" ? (
+          <InsuranceRenewalsTab
+            policies={ins?.policies ?? []}
+            enquiries={ins?.enquiries ?? []}
+            centres={centres}
+            staffNames={ins?.staff_names ?? []}
+            selectedCentreId={selectedCentreId}
+            onSelectCentreId={setSelectedCentreId}
+            onViewEnquiry={(enq) => {
+              setJumpEnquiryId(enq.id);
+              setSubTab("Enquiries");
+            }}
+            onNewEnquiry={(pol) => {
+              setEnqCentreId(pol.centre_id);
+              setEnqRc(pol.rc_number);
+              setEnqName(pol.customer_name);
+              setEnqPhone(pol.customer_phone);
+              setEnqType("Renewal");
+              setEnqCurrentExpiry(pol.tp_expiry_date ?? pol.expiry_date);
+              setIsEnquiryModalOpen(true);
+            }}
+            onViewPolicy={(pol) => {
+              setJumpPolicyId(pol.id);
+              setSubTab("Policies");
+            }}
+            onExportCsv={(rows) => {
+              if (rows.length === 0) {
+                toast.info("No renewals to export.");
+                return;
+              }
+              const headers = [
+                "RC Number",
+                "Customer",
+                "Phone",
+                "Centre",
+                "Coverage",
+                "Expiry Date",
+                "Renewal Status",
+                "Assigned Staff",
+              ];
+              const csvRows = rows.map((r) => [
+                r.policy.rc_number,
+                r.policy.customer_name,
+                r.policy.customer_phone,
+                r.policy.centre_name,
+                r.coverageLabel,
+                r.expiryDateStr,
+                r.renewalStatus,
+                r.assignedStaff ?? "Unassigned",
+              ]);
+              const csv = [
+                headers.join(","),
+                ...csvRows.map((row) =>
+                  row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
+                ),
+              ].join("\n");
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = `insurance-renewals-${new Date().toISOString().slice(0, 10)}.csv`;
+              link.click();
+              URL.revokeObjectURL(url);
+              toast.success("Renewals exported.");
             }}
           />
         ) : (
-          <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs">
-            <h2 className="mb-4 text-lg font-bold text-[#111827]">
-              {subTab === "Renewals" ? "Upcoming Policy Renewals" : "Insurance Policies"}
-            </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
-                <thead>
-                  <tr className="rounded-xl bg-[#F3F4F6]/80 text-xs font-semibold text-[#374151]">
-                    <th className="rounded-l-xl px-4 py-3">RC Number</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Insurer</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3">Premium</th>
-                    <th className="px-4 py-3">Expiry</th>
-                    <th className="rounded-r-xl px-4 py-3 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F3F4F6]">
-                  {(subTab === "Renewals" ? (ins?.upcoming_renewals ?? []) : (ins?.policies ?? []))
-                    .length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-10 text-center text-sm text-[#6B7280]">
-                        No policies found. Click &ldquo;+ Add Policy&rdquo; to add one.
-                      </td>
-                    </tr>
-                  ) : (
-                    (subTab === "Renewals"
-                      ? (ins?.upcoming_renewals ?? [])
-                      : (ins?.policies ?? [])
-                    ).map((pol) => (
-                      <tr key={pol.id} className="hover:bg-[#F9FAFB]">
-                        <td className="px-4 py-3.5 font-semibold text-[#111827]">
-                          {pol.rc_number}
-                        </td>
-                        <td className="px-4 py-3.5 text-[#111827]">{pol.customer_name}</td>
-                        <td className="px-4 py-3.5 text-[#4B5563]">{pol.insurer}</td>
-                        <td className="px-4 py-3.5 text-[#4B5563]">{pol.policy_type}</td>
-                        <td className="px-4 py-3.5 font-medium text-[#111827]">
-                          ₹{pol.premium_amount.toLocaleString("en-IN")}
-                        </td>
-                        <td className="px-4 py-3.5 text-[#4B5563]">
-                          {formatDate(pol.expiry_date)}
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
-                            {pol.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <InsuranceReportsTab
+            enquiries={ins?.enquiries ?? []}
+            policies={ins?.policies ?? []}
+            centres={centres}
+            staffNames={ins?.staff_names ?? []}
+            selectedCentreId={selectedCentreId}
+            onSelectCentreId={setSelectedCentreId}
+            onJumpToEnquiries={() => setSubTab("Enquiries")}
+            onJumpToRenewals={() => setSubTab("Renewals")}
+            onViewEnquiry={(enq) => {
+              setJumpEnquiryId(enq.id);
+              setSubTab("Enquiries");
+            }}
+            deskRole={user.desk_role}
+            currentUserName={user.name}
+          />
         )}
       </div>
 
@@ -1111,6 +1407,18 @@ export function OwnerInsuranceView() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Policy Number
+                </label>
+                <input
+                  type="text"
+                  value={polNumber}
+                  onChange={(e) => setPolNumber(e.target.value)}
+                  placeholder="POL-89321"
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                />
+              </div>
+              <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">Premium (₹)</label>
                 <input
                   type="number"
@@ -1121,8 +1429,23 @@ export function OwnerInsuranceView() {
                   className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
                 />
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#374151]">Expiry Date</label>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  OD Expiry (Optional)
+                </label>
+                <input
+                  type="date"
+                  value={polOdExpiry}
+                  onChange={(e) => setPolOdExpiry(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  TP Expiry Date
+                </label>
                 <input
                   type="date"
                   value={polExpiry}

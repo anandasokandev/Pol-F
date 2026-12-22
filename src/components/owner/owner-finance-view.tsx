@@ -20,6 +20,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { OwnerHeader } from "@/components/owner/owner-header";
+import { AccessDeniedCard } from "@/components/shared/access-denied-card";
 import {
   Dialog,
   DialogContent,
@@ -265,6 +266,19 @@ export function OwnerFinanceView() {
             <Skeleton className="h-28 rounded-3xl" />
             <Skeleton className="h-28 rounded-3xl" />
             <Skeleton className="h-28 rounded-3xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (user.desk_role === "Operator") {
+    return (
+      <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full space-y-5">
+          <OwnerHeader activeTab="finance" />
+          <div className="flex justify-center pt-10">
+            <AccessDeniedCard />
           </div>
         </div>
       </div>

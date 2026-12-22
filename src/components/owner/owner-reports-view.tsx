@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/features/auth/hooks/use-auth";
-import { useOwnerReports } from "@/features/owner/hooks/use-owner";
+import { useOwnerRenewals, useOwnerReports, usePucRecords } from "@/features/owner/hooks/use-owner";
 
 const SUB_TABS = ["Overview", "PUC Tests", "Financial", "Renewals", "Staff"] as const;
 type ReportSubTab = (typeof SUB_TABS)[number];
@@ -81,6 +81,26 @@ export function OwnerReportsView() {
     date_range: dateRange,
     group_by: groupBy,
   });
+
+  const todayRecordsQuery = usePucRecords({
+    date_range: "today",
+    centre_id: selectedCentreId !== "all" ? selectedCentreId : undefined,
+    page: 1,
+    page_size: 100,
+  });
+  const todayRenewalsQuery = useOwnerRenewals({
+    bucket: "due_today",
+    centre_id: selectedCentreId !== "all" ? selectedCentreId : undefined,
+    page: 1,
+    page_size: 1,
+  });
+
+  const todayItems = todayRecordsQuery.data?.items ?? [];
+  const todayTestsCount = todayRecordsQuery.data?.total ?? 0;
+  const todayPassedCount = todayItems.filter((r) => r.status === "Passed").length;
+  const todayFailedCount = todayItems.filter((r) => r.status === "Failed").length;
+  const todayCollections = todayItems.reduce((sum, r) => sum + (r.test_fee || 0), 0);
+  const todayRenewalsDue = todayRenewalsQuery.data?.total ?? 0;
 
   const centres = React.useMemo(() => reports?.centres ?? [], [reports?.centres]);
   const activeCentre = centres.find((c) => c.id === selectedCentreId);
@@ -280,6 +300,44 @@ export function OwnerReportsView() {
           </div>
         ) : (
           <>
+            {/* Today's Daily Summary */}
+            <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-[#111827]">Today&apos;s Daily Summary</h2>
+                <span className="rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+                  {activeCentre ? activeCentre.name : "All Assigned Centres"} • Today
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
+                  <div className="text-xs font-medium text-[#6B7280]">Today&apos;s PUC Tests</div>
+                  <div className="mt-1 text-2xl font-bold text-[#111827]">
+                    {todayRecordsQuery.isLoading ? "—" : todayTestsCount}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
+                  <div className="text-xs font-medium text-[#6B7280]">Passed / Failed</div>
+                  <div className="mt-1 text-lg font-bold text-[#111827]">
+                    <span className="text-[#166534]">{todayPassedCount}</span>
+                    <span className="mx-1.5 text-[#9CA3AF]">/</span>
+                    <span className="text-[#DC2626]">{todayFailedCount}</span>
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
+                  <div className="text-xs font-medium text-[#6B7280]">Today&apos;s Collections</div>
+                  <div className="mt-1 text-2xl font-bold text-[#111827]">
+                    ₹{todayCollections.toLocaleString("en-IN")}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
+                  <div className="text-xs font-medium text-[#6B7280]">Renewals Due Today</div>
+                  <div className="mt-1 text-2xl font-bold text-[#111827]">
+                    {todayRenewalsQuery.isLoading ? "—" : todayRenewalsDue}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* 4 KPI Cards */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {/* PUC Tests */}

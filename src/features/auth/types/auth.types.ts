@@ -5,6 +5,8 @@ export interface AuthUser {
   email: string | null;
   is_superadmin: boolean;
   is_active: boolean;
+  desk_role?: "Owner" | "Manager" | "Operator" | null;
+  assigned_centre_ids?: string[];
   last_login_at: string | null;
   created_at: string;
   updated_at: string;

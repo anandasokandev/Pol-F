@@ -14,6 +14,7 @@ import type {
   InsuranceEnquiryCreatePayload,
   InsuranceEnquiryUpdatePayload,
   InsurancePolicyCreatePayload,
+  InsurancePolicyUpdatePayload,
   OwnerCentreCreatePayload,
   OwnerCentreUpdatePayload,
   OwnerProfileUpdatePayload,
@@ -534,6 +535,58 @@ export function useCreateInsurancePolicy() {
     },
     onError: (err: unknown) => {
       const message = err instanceof Error && err.message ? err.message : "Failed to save policy.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useUpdateInsurancePolicy() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      policyId,
+      payload,
+    }: {
+      policyId: string;
+      payload: InsurancePolicyUpdatePayload;
+    }) => ownerService.updateInsurancePolicy(policyId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success("Policy updated.");
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to update policy.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useUploadPolicyDocument() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ policyId, file }: { policyId: string; file: File }) =>
+      ownerService.uploadPolicyDocument(policyId, file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success("Policy document uploaded.");
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to upload policy document.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useExtractPolicyOcr() {
+  return useMutation({
+    mutationFn: (file: File) => ownerService.extractPolicyOcr(file),
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to scan policy document.";
       toast.error(message);
     },
   });

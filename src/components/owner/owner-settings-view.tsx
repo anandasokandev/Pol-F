@@ -189,6 +189,21 @@ export function OwnerSettingsView() {
   const updateProfileMutation = useUpdateOwnerProfile();
   const uploadLogoMutation = useUploadBusinessLogo();
 
+  const isOwner = !user?.desk_role || user.desk_role === "Owner";
+  const visibleSettingsSections = React.useMemo(
+    () =>
+      isOwner
+        ? OWNER_SETTINGS_SECTIONS
+        : OWNER_SETTINGS_SECTIONS.filter((s) => s.id === "account-security"),
+    [isOwner]
+  );
+
+  React.useEffect(() => {
+    if (!isOwner && selectedId && selectedId !== "account-security") {
+      setSelectedId("account-security");
+    }
+  }, [isOwner, selectedId]);
+
   const logoInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isLookingUpPin, setIsLookingUpPin] = React.useState(false);
   const [pincodeError, setPincodeError] = React.useState<string | null>(null);
@@ -603,7 +618,7 @@ export function OwnerSettingsView() {
                 : "grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
             )}
           >
-            {OWNER_SETTINGS_SECTIONS.map((section) => {
+            {visibleSettingsSections.map((section) => {
               const Icon = section.icon;
               const isActive = selectedId === section.id;
 

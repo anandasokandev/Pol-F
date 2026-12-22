@@ -459,6 +459,10 @@ export interface InsurancePolicy {
   policy_type: string;
   premium_amount: number;
   expiry_date: string;
+  od_expiry_date: string | null;
+  tp_expiry_date: string | null;
+  document_url: string | null;
+  document_name: string | null;
   status: string;
   notes: string | null;
 }
@@ -516,7 +520,33 @@ export interface InsurancePolicyCreatePayload {
   policy_type: string;
   premium_amount: number;
   expiry_date: string;
+  od_expiry_date?: string | null;
+  tp_expiry_date?: string | null;
   notes?: string | null;
+}
+
+export interface InsurancePolicyUpdatePayload {
+  insurer?: string;
+  policy_number?: string | null;
+  policy_type?: string;
+  premium_amount?: number;
+  expiry_date?: string;
+  od_expiry_date?: string | null;
+  tp_expiry_date?: string | null;
+  status?: "Active" | "Cancelled";
+  notes?: string | null;
+}
+
+export interface PolicyOcrExtractResponse {
+  rc_number: string | null;
+  customer_name: string | null;
+  insurer: string | null;
+  policy_number: string | null;
+  policy_type: string | null;
+  premium_amount: number | null;
+  od_expiry_date: string | null;
+  tp_expiry_date: string | null;
+  raw_text: string;
 }
 
 export interface OwnerLogoUploadResponse {

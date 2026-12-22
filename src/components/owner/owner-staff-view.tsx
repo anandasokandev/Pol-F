@@ -18,6 +18,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { OwnerHeader } from "@/components/owner/owner-header";
+import { AccessDeniedCard } from "@/components/shared/access-denied-card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -270,6 +271,19 @@ export function OwnerStaffView() {
         <div className="w-full space-y-6">
           <Skeleton className="h-12 w-full rounded-full" />
           <Skeleton className="h-96 w-full rounded-3xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (user.desk_role === "Operator") {
+    return (
+      <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full space-y-5">
+          <OwnerHeader activeTab="staff" />
+          <div className="flex justify-center pt-10">
+            <AccessDeniedCard />
+          </div>
         </div>
       </div>
     );

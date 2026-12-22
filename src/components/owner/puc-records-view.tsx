@@ -601,13 +601,15 @@ export function PucRecordsView() {
                                   <Eye className="mr-2 h-4 w-4" />
                                   <span>View details</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => setDeletingRecord(rec)}
-                                  className="text-red-600 focus:text-red-600"
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  <span>Delete record</span>
-                                </DropdownMenuItem>
+                                {user.desk_role === "Owner" || !user.desk_role ? (
+                                  <DropdownMenuItem
+                                    onClick={() => setDeletingRecord(rec)}
+                                    className="text-red-600 focus:text-red-600"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    <span>Delete record</span>
+                                  </DropdownMenuItem>
+                                ) : null}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </td>
