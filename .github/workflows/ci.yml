@@ -1,10 +1,11 @@
 name: CI
 
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main, develop]
+  # Temporarily paused automatic triggers:
+  # push:
+  #   branches: [main, develop]
+  # pull_request:
+  #   branches: [main, develop]
   workflow_dispatch:
 
 jobs:
@@ -60,39 +61,34 @@ jobs:
     name: Deploy to Server
     needs: lint-test-build
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
-      - name: Deploy via SSH and restart PM2
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER || 'arumalil' }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: ${{ secrets.SERVER_PORT || 22 }}
-          script: |
-            set -euo pipefail
+      - name: Pull, build, and restart PM2
+        shell: bash
+        run: |
+          set -euo pipefail
 
-            # Load nvm / pnpm / global npm binaries for non-interactive SSH sessions
-            export NVM_DIR="$HOME/.nvm"
-            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-            export PNPM_HOME="$HOME/.local/share/pnpm"
-            export PATH="$PNPM_HOME:$HOME/.npm-global/bin:/usr/local/bin:$PATH"
+          # Load nvm / pnpm / global npm binaries for non-interactive runner service
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+          export PNPM_HOME="$HOME/.local/share/pnpm"
+          export PATH="$PNPM_HOME:$HOME/.npm-global/bin:/usr/local/bin:$PATH"
 
-            DEPLOY_PATH="${{ secrets.DEPLOY_PATH || '/var/www/pucdesk/puc-f' }}"
-            PM2_APP_NAME="${{ vars.PM2_APP_NAME || 'pol-f' }}"
+          DEPLOY_PATH="${{ secrets.DEPLOY_PATH || '/var/www/pucdesk/puc-f' }}"
+          PM2_APP_NAME="${{ vars.PM2_APP_NAME || 'pol-f' }}"
 
-            cd "$DEPLOY_PATH"
-            git fetch origin main
-            git checkout main
-            git pull --ff-only origin main
+          cd "$DEPLOY_PATH"
+          git fetch origin main
+          git checkout main
+          git pull --ff-only origin main
 
-            pnpm install --frozen-lockfile
-            pnpm build
+          pnpm install --frozen-lockfile
+          pnpm build
 
-            if pm2 describe "$PM2_APP_NAME" >/dev/null 2>&1; then
-              pm2 reload "$PM2_APP_NAME" --update-env
-            else
-              pm2 start pnpm --name "$PM2_APP_NAME" -- start -p 3200
-            fi
-            pm2 save
+          if pm2 describe "$PM2_APP_NAME" >/dev/null 2>&1; then
+            pm2 reload "$PM2_APP_NAME" --update-env
+          else
+            pm2 start pnpm --name "$PM2_APP_NAME" -- start -p 3200
+          fi
+          pm2 save
