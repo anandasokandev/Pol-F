@@ -12,6 +12,28 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
+function getAppOrigin(request: NextRequest): string {
+  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configuredUrl) {
+    try {
+      return new URL(configuredUrl).origin;
+    } catch {
+      // Ignore invalid NEXT_PUBLIC_APP_URL and fall back to request headers/URL.
+    }
+  }
+
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  if (forwardedHost) {
+    const forwardedProto =
+      request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+      request.nextUrl.protocol.replace(":", "") ||
+      "https";
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  return request.url;
+}
+
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const hasSessionCookie =
@@ -23,13 +45,13 @@ export function middleware(request: NextRequest) {
   );
 
   if (isProtected && !hasSessionCookie) {
-    const loginUrl = new URL("/login", request.url);
+    const loginUrl = new URL("/login", getAppOrigin(request));
     loginUrl.searchParams.set("redirect", `${pathname}${search}`);
     return applySecurityHeaders(NextResponse.redirect(loginUrl));
   }
 
   if (pathname === "/login" && hasSessionCookie) {
-    return applySecurityHeaders(NextResponse.redirect(new URL("/desk", request.url)));
+    return applySecurityHeaders(NextResponse.redirect(new URL("/desk", getAppOrigin(request))));
   }
 
   return applySecurityHeaders(NextResponse.next());
