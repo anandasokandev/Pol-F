@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
 jobs:
   lint-test-build:
@@ -54,3 +55,49 @@ jobs:
 
       - name: Run Playwright E2E tests
         run: pnpm test:e2e
+
+  deploy:
+    name: Deploy to Server
+    needs: lint-test-build
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH and restart PM2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          script: |
+            set -euo pipefail
+
+            # Load nvm / pnpm / global npm binaries for non-interactive SSH sessions
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            export PNPM_HOME="$HOME/.local/share/pnpm"
+            export PATH="$PNPM_HOME:$HOME/.npm-global/bin:/usr/local/bin:$PATH"
+
+            DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}"
+            PM2_APP_NAME="${{ vars.PM2_APP_NAME || 'pol-f' }}"
+
+            if [ -z "$DEPLOY_PATH" ]; then
+              echo "ERROR: DEPLOY_PATH secret is not set."
+              exit 1
+            fi
+
+            cd "$DEPLOY_PATH"
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+
+            pnpm install --frozen-lockfile
+            pnpm build
+
+            if pm2 describe "$PM2_APP_NAME" >/dev/null 2>&1; then
+              pm2 reload "$PM2_APP_NAME" --update-env
+            else
+              pm2 start pnpm --name "$PM2_APP_NAME" -- start -p 3200
+            fi
+            pm2 save
