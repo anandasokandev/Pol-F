@@ -67,6 +67,7 @@ export interface OrganisationSummary {
   name: string;
   owner_name: string;
   owner_phone: string;
+  owner_email: string | null;
   owner_user_id: string | null;
   has_login_account: boolean;
   plan_name: string | null;
@@ -81,6 +82,7 @@ export interface OrganisationSummary {
   yearly_price: string | null;
   centres_used: number;
   centres_limit: number;
+  purchased_centres?: number | null;
   status: OrganisationStatus;
   created_at: string;
 }
@@ -104,6 +106,7 @@ export interface OrganisationCreatePayload {
   plan_id?: string;
   billing_cycle?: "Monthly" | "Yearly";
   is_trial?: boolean;
+  purchased_centres?: number;
   payment_amount?: number;
   payment_reference?: string;
 }
@@ -137,6 +140,7 @@ export interface CentreSummary {
   puc_records_count: number;
   last_active_at: string | null;
   status: CentreStatus;
+  insurance_enabled: boolean;
   created_at: string;
 }
 
@@ -160,6 +164,7 @@ export interface CentreCreatePayload {
   district: string;
   address: string;
   phone: string;
+  insurance_enabled?: boolean;
 }
 
 export type SubscriptionStatus = "Active" | "Trial" | "Expiring Soon" | "Expired" | "Cancelled";
@@ -188,6 +193,7 @@ export interface SubscriptionSummary {
   access_after_expiry: string;
   payment_status: PaymentVerificationStatus;
   status: SubscriptionStatus;
+  purchased_centres?: number | null;
 }
 
 export interface SubscriptionDetail extends SubscriptionSummary {

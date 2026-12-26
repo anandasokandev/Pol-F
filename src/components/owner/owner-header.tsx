@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLogout, useSession } from "@/features/auth/hooks/use-auth";
+import { useOwnerSubscriptionStatus } from "@/features/owner/hooks/use-owner";
 
 export type OwnerTab =
   | "dashboard"
@@ -60,6 +61,7 @@ const OWNER_NAV_ITEMS: {
 
 export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab }) {
   const { data: user } = useSession();
+  const subQuery = useOwnerSubscriptionStatus(Boolean(user && !user.is_superadmin));
   const logoutMutation = useLogout();
 
   const initials = user?.name
@@ -72,6 +74,9 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
     : "OW";
 
   const visibleNavItems = OWNER_NAV_ITEMS.filter((item) => {
+    if (item.id === "insurance" && !subQuery.data?.insurance_enabled) {
+      return false;
+    }
     if (user?.desk_role === "Operator") {
       return !["finance", "centres", "staff"].includes(item.id);
     }

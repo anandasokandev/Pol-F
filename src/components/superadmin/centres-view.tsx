@@ -14,9 +14,11 @@ import {
   Pencil,
   Plus,
   Search,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -43,6 +45,7 @@ import {
   useCreateCentre,
   useOrganisations,
   useToggleCentreAccess,
+  useUpdateCentre,
 } from "@/features/superadmin/hooks/use-superadmin";
 import type { CentreStatus } from "@/features/superadmin/types/superadmin.types";
 import { formatDate, formatDateTime } from "@/lib/utils";
@@ -75,9 +78,18 @@ export function CentreStatusPill({ status }: { status: CentreStatus | string }) 
 }
 
 export function CentresView() {
+  const searchParams = useSearchParams();
+  const initialOrgParam = searchParams.get("organisation");
   const [activeTab, setActiveTab] = React.useState<StatusTab>("All");
   const [search, setSearch] = React.useState("");
-  const [orgFilter, setOrgFilter] = React.useState("All Organisations");
+  const [orgFilter, setOrgFilter] = React.useState(initialOrgParam || "All Organisations");
+
+  React.useEffect(() => {
+    if (initialOrgParam) {
+      setOrgFilter(initialOrgParam);
+      setPage(1);
+    }
+  }, [initialOrgParam]);
   const [districtFilter, setDistrictFilter] = React.useState("All Districts");
   const [statusFilter, setStatusFilter] = React.useState("All Status");
   const [page, setPage] = React.useState(1);
@@ -88,6 +100,7 @@ export function CentresView() {
   const [district, setDistrict] = React.useState("");
   const [address, setAddress] = React.useState("");
   const [phone, setPhone] = React.useState("");
+  const [insuranceEnabled, setInsuranceEnabled] = React.useState(false);
 
   const effectiveStatus =
     statusFilter !== "All Status" ? statusFilter : activeTab !== "All" ? activeTab : undefined;
@@ -103,6 +116,7 @@ export function CentresView() {
 
   const orgsQuery = useOrganisations({ page: 1, page_size: 100 });
   const createMutation = useCreateCentre();
+  const updateCentreMutation = useUpdateCentre();
   const toggleMutation = useToggleCentreAccess();
 
   const selectedAddOrg = React.useMemo(
@@ -152,12 +166,14 @@ export function CentresView() {
       district: district.trim(),
       address: address.trim(),
       phone: phone.trim(),
+      insurance_enabled: insuranceEnabled,
     });
     setCentreName("");
     setOrgId("");
     setDistrict("");
     setAddress("");
     setPhone("");
+    setInsuranceEnabled(false);
     setAddOpen(false);
   };
 
@@ -365,6 +381,7 @@ export function CentresView() {
                       <th className="px-4 py-3.5">Staff</th>
                       <th className="px-4 py-3.5">Registered</th>
                       <th className="px-4 py-3.5">Last Active</th>
+                      <th className="px-4 py-3.5">Insurance</th>
                       <th className="px-4 py-3.5">Status</th>
                       <th className="rounded-r-lg px-4 py-3.5 text-right">Actions</th>
                     </tr>
@@ -372,7 +389,7 @@ export function CentresView() {
                   <tbody className="divide-y divide-[#F3F4F6]">
                     {items.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#6B7280]">
+                        <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#6B7280]">
                           No centres found. Click &ldquo;Add Centre&rdquo; to register one.
                         </td>
                       </tr>
@@ -396,6 +413,18 @@ export function CentresView() {
                           </td>
                           <td className="px-4 py-3.5 text-[#374151]">
                             {formatDateTime(centre.last_active_at)}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                centre.insurance_enabled
+                                  ? "bg-[#E5F9D4] text-[#166534]"
+                                  : "bg-[#F3F4F6] text-[#6B7280]"
+                              }`}
+                            >
+                              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                              {centre.insurance_enabled ? "Enabled" : "Disabled"}
+                            </span>
                           </td>
                           <td className="px-4 py-3.5">
                             <CentreStatusPill status={centre.status} />
@@ -435,6 +464,19 @@ export function CentresView() {
                                     <Link href={`/superadmin/centres/${centre.code}#staff`}>
                                       <Users className="h-4 w-4" /> View assigned staff
                                     </Link>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      updateCentreMutation.mutate({
+                                        id: centre.id,
+                                        payload: { insurance_enabled: !centre.insurance_enabled },
+                                      })
+                                    }
+                                  >
+                                    <ShieldCheck className="h-4 w-4" />
+                                    {centre.insurance_enabled
+                                      ? "Disable Insurance"
+                                      : "Enable Insurance"}
                                   </DropdownMenuItem>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
@@ -599,6 +641,15 @@ export function CentresView() {
                 className="border-input h-10 w-full rounded-lg border px-3 text-sm"
               />
             </div>
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-[#111827]">
+              <input
+                type="checkbox"
+                checked={insuranceEnabled}
+                onChange={(e) => setInsuranceEnabled(e.target.checked)}
+                className="h-4 w-4 rounded"
+              />
+              <span>Enable Insurance module for this centre</span>
+            </label>
             <DialogFooter>
               <button
                 type="button"

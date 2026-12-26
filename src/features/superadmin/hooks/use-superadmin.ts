@@ -76,7 +76,7 @@ export function useUpdateOrganisation() {
       payload,
     }: {
       id: string;
-      payload: { name?: string; owner_name?: string; owner_phone?: string };
+      payload: { name?: string; owner_name?: string; owner_phone?: string; owner_email?: string | null };
     }) => superAdminService.updateOrganisation(id, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: superAdminKeys.all });
@@ -143,6 +143,34 @@ export function useCreateCentre() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: superAdminKeys.all });
       toast.success("Centre created.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useUpdateCentre() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        name?: string;
+        district?: string;
+        address?: string;
+        phone?: string;
+        insurance_enabled?: boolean;
+      };
+    }) => superAdminService.updateCentre(id, payload),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: superAdminKeys.all });
+      toast.success(
+        updated.insurance_enabled
+          ? `Insurance enabled for ${updated.name}.`
+          : `Insurance disabled for ${updated.name}.`
+      );
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -217,6 +245,7 @@ export function useCreateSubscription() {
       duration_days?: number;
       grace_period_days?: number;
       is_trial?: boolean;
+      purchased_centres?: number;
     }) => superAdminService.createSubscription(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: superAdminKeys.all });
@@ -286,6 +315,18 @@ export function useArchivePlan() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: superAdminKeys.all });
       toast.success("Plan archived.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useRestorePlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => superAdminService.restorePlan(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: superAdminKeys.all });
+      toast.success("Plan restored.");
     },
     onError: (err: Error) => toast.error(err.message),
   });

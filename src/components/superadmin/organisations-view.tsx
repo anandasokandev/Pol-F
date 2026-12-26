@@ -50,7 +50,9 @@ import {
   useOrganisations,
   usePlans,
   useRecordSubscriptionPayment,
+  useRenewSubscription,
   useSetOrganisationPassword,
+  useSubscriptionDetail,
   useToggleOrganisationStatus,
   useUpdateOrganisation,
 } from "@/features/superadmin/hooks/use-superadmin";
@@ -117,6 +119,7 @@ export function OrganisationsView() {
   const [selectedPlanId, setSelectedPlanId] = React.useState("");
   const [billingCycle, setBillingCycle] = React.useState<"Monthly" | "Yearly">("Monthly");
   const [isTrialPlan, setIsTrialPlan] = React.useState(false);
+  const [purchasedCentres, setPurchasedCentres] = React.useState("1");
   const [recordPaymentNow, setRecordPaymentNow] = React.useState(true);
   const [paymentAmount, setPaymentAmount] = React.useState("");
   const [paymentReference, setPaymentReference] = React.useState("");
@@ -126,6 +129,7 @@ export function OrganisationsView() {
   const [subPlanId, setSubPlanId] = React.useState("");
   const [subCycle, setSubCycle] = React.useState<"Monthly" | "Yearly">("Monthly");
   const [subIsTrial, setSubIsTrial] = React.useState(false);
+  const [subPurchasedCentres, setSubPurchasedCentres] = React.useState("1");
   const [subPayAmount, setSubPayAmount] = React.useState("");
   const [subPayRef, setSubPayRef] = React.useState("");
 
@@ -135,6 +139,7 @@ export function OrganisationsView() {
   const [editName, setEditName] = React.useState("");
   const [editOwnerName, setEditOwnerName] = React.useState("");
   const [editOwnerPhone, setEditOwnerPhone] = React.useState("");
+  const [editOwnerEmail, setEditOwnerEmail] = React.useState("");
 
   // Instant invoice modal after payment success
   const [invoiceSuccess, setInvoiceSuccess] = React.useState<SubscriptionInvoiceData | null>(null);
@@ -160,7 +165,9 @@ export function OrganisationsView() {
   const createMutation = useCreateOrganisation();
   const updateOrgMutation = useUpdateOrganisation();
   const createSubMutation = useCreateSubscription();
+  const renewSubMutation = useRenewSubscription();
   const recordPaymentMutation = useRecordSubscriptionPayment();
+  const subDetailQuery = useSubscriptionDetail(subOrg?.subscription_id ?? "");
   const toggleMutation = useToggleOrganisationStatus();
   const setPasswordMutation = useSetOrganisationPassword();
 
@@ -198,6 +205,8 @@ export function OrganisationsView() {
     const chosenPlan = activePlans.find((p) => p.id === selectedPlanId) ?? null;
     const paidAmt = chosenPlan && !isTrialPlan && recordPaymentNow ? Number(paymentAmount) || 0 : 0;
     const ref = paymentReference.trim() || `PAY-${Date.now().toString().slice(-6)}`;
+    const billedCentres =
+      chosenPlan?.pricing_model === "Per-Centre" ? Math.max(1, Number(purchasedCentres) || 1) : 1;
 
     const created = await createMutation.mutateAsync({
       name: orgName.trim(),
@@ -210,6 +219,9 @@ export function OrganisationsView() {
             plan_id: chosenPlan.id,
             billing_cycle: billingCycle,
             is_trial: isTrialPlan,
+            ...(chosenPlan.pricing_model === "Per-Centre"
+              ? { purchased_centres: billedCentres }
+              : {}),
             ...(paidAmt > 0 ? { payment_amount: paidAmt, payment_reference: ref } : {}),
           }
         : {}),
@@ -226,7 +238,7 @@ export function OrganisationsView() {
         planName: chosenPlan.name,
         billingCycle,
         pricingModel: chosenPlan.pricing_model,
-        centresCount: 1,
+        centresCount: billedCentres,
         amount: paidAmt,
         reference: ref,
         status: "Verified",
@@ -278,6 +290,11 @@ export function OrganisationsView() {
     const chosenPlan = activePlans.find((p) => p.id === subPlanId);
     if (!chosenPlan) return;
 
+    const billedCentres =
+      chosenPlan.pricing_model === "Per-Centre"
+        ? Math.max(1, subOrg.centres_used, Number(subPurchasedCentres) || 1)
+        : 1;
+
     const createdSub = await createSubMutation.mutateAsync({
       organisation_id: subOrg.id,
       plan_id: chosenPlan.id,
@@ -288,6 +305,7 @@ export function OrganisationsView() {
           ? 365
           : 30,
       is_trial: subIsTrial,
+      ...(chosenPlan.pricing_model === "Per-Centre" ? { purchased_centres: billedCentres } : {}),
     });
 
     const amt = !subIsTrial ? Number(subPayAmount) || 0 : 0;
@@ -307,7 +325,7 @@ export function OrganisationsView() {
         planName: chosenPlan.name,
         billingCycle: subCycle,
         pricingModel: chosenPlan.pricing_model,
-        centresCount: subOrg.centres_used,
+        centresCount: billedCentres,
         amount: amt,
         reference: ref,
         status: "Verified",
@@ -366,6 +384,7 @@ export function OrganisationsView() {
         name: editName.trim(),
         owner_name: editOwnerName.trim(),
         owner_phone: editOwnerPhone.trim(),
+        owner_email: editOwnerEmail.trim() || null,
       },
     });
     setEditOrg(null);
@@ -670,6 +689,7 @@ export function OrganisationsView() {
                                         setEditName(org.name);
                                         setEditOwnerName(org.owner_name);
                                         setEditOwnerPhone(org.owner_phone);
+                                        setEditOwnerEmail(org.owner_email ?? "");
                                         setEditOrg(org);
                                       }}
                                     >
@@ -678,7 +698,7 @@ export function OrganisationsView() {
                                     <DropdownMenuItem
                                       onClick={() => {
                                         setNewPassword("");
-                                        setNewEmail("");
+                                        setNewEmail(org.owner_email ?? "");
                                         setPasswordOrg(org);
                                       }}
                                     >
@@ -692,6 +712,11 @@ export function OrganisationsView() {
                                         setSubPlanId(defaultPlan?.id ?? "");
                                         setSubCycle("Monthly");
                                         setSubIsTrial(false);
+                                        const initialCentres = Math.max(
+                                          1,
+                                          org.purchased_centres ?? org.centres_used
+                                        );
+                                        setSubPurchasedCentres(String(initialCentres));
                                         const baseRate = Number(
                                           org.monthly_price ?? defaultPlan?.monthly_price ?? 99
                                         );
@@ -701,7 +726,7 @@ export function OrganisationsView() {
                                             : (defaultPlan?.pricing_model ?? "Flat");
                                         const computed =
                                           model === "Per-Centre"
-                                            ? baseRate * Math.max(1, org.centres_used)
+                                            ? baseRate * initialCentres
                                             : baseRate;
                                         setSubPayAmount(String(computed));
                                         setSubPayRef(`PAY-${Date.now().toString().slice(-6)}`);
@@ -711,7 +736,11 @@ export function OrganisationsView() {
                                       payment
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                      onClick={() => router.push("/superadmin/centres")}
+                                      onClick={() =>
+                                        router.push(
+                                          `/superadmin/centres?organisation=${encodeURIComponent(org.name)}`
+                                        )
+                                      }
                                     >
                                       <Building2 className="h-4 w-4" /> Centre allocation
                                     </DropdownMenuItem>
@@ -785,12 +814,14 @@ export function OrganisationsView() {
 
       {/* Add Organisation Modal */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[780px]">
           <DialogHeader>
             <DialogTitle>Add Organisation</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div className="space-y-3.5">
+                <div className="space-y-1.5">
               <label htmlFor="org_name" className="text-sm font-medium">
                 Organisation Name
               </label>
@@ -855,9 +886,10 @@ export function OrganisationsView() {
                 placeholder="Minimum 8 characters"
                 className="h-10"
               />
-            </div>
+                </div>
+              </div>
 
-            <div className="space-y-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
+              <div className="self-start space-y-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
               <div className="text-xs font-semibold tracking-wider text-[#4B5563] uppercase">
                 Subscription &amp; Payment (Optional)
               </div>
@@ -873,11 +905,15 @@ export function OrganisationsView() {
                     setSelectedPlanId(pid);
                     const p = activePlans.find((item) => item.id === pid);
                     if (p) {
-                      const amt =
+                      const unit =
                         billingCycle === "Yearly"
                           ? Number(p.yearly_price ?? 0)
                           : Number(p.monthly_price ?? 0);
-                      setPaymentAmount(String(amt));
+                      const count =
+                        p.pricing_model === "Per-Centre"
+                          ? Math.max(1, Number(purchasedCentres) || 1)
+                          : 1;
+                      setPaymentAmount(String(unit * count));
                       setPaymentReference(`PAY-${Date.now().toString().slice(-6)}`);
                     }
                   }}
@@ -912,11 +948,15 @@ export function OrganisationsView() {
                             const nextCycle = val as "Monthly" | "Yearly";
                             setBillingCycle(nextCycle);
                             if (p) {
-                              const amt =
+                              const unit =
                                 nextCycle === "Yearly"
                                   ? Number(p.yearly_price ?? 0)
                                   : Number(p.monthly_price ?? 0);
-                              setPaymentAmount(String(amt));
+                              const count =
+                                p.pricing_model === "Per-Centre"
+                                  ? Math.max(1, Number(purchasedCentres) || 1)
+                                  : 1;
+                              setPaymentAmount(String(unit * count));
                             }
                           }
                         }}
@@ -939,6 +979,33 @@ export function OrganisationsView() {
                       </label>
                     ) : null}
                   </div>
+
+                  {activePlans.find((item) => item.id === selectedPlanId)?.pricing_model ===
+                  "Per-Centre" ? (
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[#374151]">
+                        Number of Centres (billed upfront)
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={purchasedCentres}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPurchasedCentres(val);
+                          const p = activePlans.find((item) => item.id === selectedPlanId);
+                          if (p) {
+                            const unit =
+                              billingCycle === "Yearly"
+                                ? Number(p.yearly_price ?? 0)
+                                : Number(p.monthly_price ?? 0);
+                            setPaymentAmount(String(unit * Math.max(1, Number(val) || 1)));
+                          }
+                        }}
+                        className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
+                      />
+                    </div>
+                  ) : null}
 
                   {!isTrialPlan && recordPaymentNow ? (
                     <div className="grid grid-cols-2 gap-2.5">
@@ -970,6 +1037,7 @@ export function OrganisationsView() {
                   ) : null}
                 </>
               ) : null}
+              </div>
             </div>
             <DialogFooter>
               <button
@@ -1066,71 +1134,177 @@ export function OrganisationsView() {
           if (!open) setSubOrg(null);
         }}
       >
-        <DialogContent className="sm:max-w-[460px]">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[540px]">
           <DialogHeader>
             <DialogTitle>Manage Subscription &amp; Payment</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleManageOrgSubSubmit} className="space-y-4">
-            <div className="rounded-xl bg-[#F9FAFB] p-3 text-sm">
-              <div className="font-semibold text-[#111827]">{subOrg?.name}</div>
-              <div className="text-xs text-[#6B7280]">
-                Centres: {subOrg?.centres_used ?? 0} | Status:{" "}
-                {subOrg?.has_active_subscription ? subOrg.subscription_status : "No Active Plan"}
+            <div className="rounded-xl bg-[#F9FAFB] p-3.5 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-semibold text-[#111827]">{subOrg?.name}</div>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-[#374151] shadow-xs">
+                  {subOrg?.has_active_subscription
+                    ? subOrg.subscription_status
+                    : subOrg?.subscription_status ?? "No Active Plan"}
+                </span>
               </div>
+              <div className="mt-1 text-xs text-[#6B7280]">
+                Centres: {subOrg?.centres_used ?? 0} / {subOrg?.centres_limit ?? 0}
+              </div>
+
+              {subOrg?.subscription_id && subOrg?.has_active_subscription ? (
+                (() => {
+                  const isYearly = subOrg.billing_cycle === "Yearly";
+                  const unitRate = Number(
+                    isYearly ? (subOrg.yearly_price ?? 0) : (subOrg.monthly_price ?? 0)
+                  );
+                  const multiplier =
+                    subOrg.pricing_model === "Per-Centre"
+                      ? Math.max(1, subOrg.purchased_centres ?? subOrg.centres_used)
+                      : 1;
+                  const computedTotal = unitRate * multiplier;
+                  const baseExpiry = subOrg.expires_at ? new Date(subOrg.expires_at) : new Date();
+                  const effectiveBase =
+                    baseExpiry.getTime() > Date.now() ? baseExpiry : new Date();
+                  const nextRenewal = new Date(
+                    effectiveBase.getTime() + (isYearly ? 365 : 30) * 24 * 60 * 60 * 1000
+                  );
+
+                  return (
+                    <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#E5E7EB] pt-3 text-xs">
+                      <div>
+                        <div className="text-[#6B7280]">Current Plan</div>
+                        <div className="font-semibold text-[#111827]">
+                          {subOrg.plan_name ?? "—"} ({subOrg.billing_cycle ?? "Monthly"})
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[#6B7280]">Pricing Model</div>
+                        <div className="font-semibold text-[#111827]">
+                          {subOrg.pricing_model === "Per-Centre"
+                            ? `Per-Centre (₹${unitRate.toLocaleString("en-IN")} × ${multiplier} = ₹${computedTotal.toLocaleString("en-IN")})`
+                            : `Flat Rate (₹${unitRate.toLocaleString("en-IN")})`}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[#6B7280]">Current Expiry</div>
+                        <div className="font-semibold text-[#111827]">
+                          {subOrg.expires_at ? formatDate(subOrg.expires_at) : "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[#6B7280]">Next Renewal (if renewed now)</div>
+                        <div className="font-semibold text-[#104D45]">
+                          {formatDate(nextRenewal.toISOString())}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()
+              ) : (
+                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  This organisation does not have an active subscription. Select a plan below to
+                  assign and activate access immediately.
+                </div>
+              )}
             </div>
 
             {!(subOrg?.subscription_id && subOrg?.has_active_subscription) ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[#374151]">Plan</label>
-                  <select
-                    required
-                    value={subPlanId}
-                    onChange={(e) => {
-                      const pid = e.target.value;
-                      setSubPlanId(pid);
-                      const p = activePlans.find((item) => item.id === pid);
-                      if (p && subOrg) {
-                        const base =
-                          subCycle === "Yearly"
-                            ? Number(p.yearly_price ?? 0)
-                            : Number(p.monthly_price ?? 0);
-                        const mult =
-                          p.pricing_model === "Per-Centre" ? Math.max(1, subOrg.centres_used) : 1;
-                        setSubPayAmount(String(base * mult));
-                      }
-                    }}
-                    className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
-                  >
-                    <option value="">Select plan</option>
-                    {activePlans.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} (₹{Number(p.monthly_price ?? 0).toLocaleString("en-IN")}
-                        {p.pricing_model === "Per-Centre" ? "/centre" : ""})
-                      </option>
-                    ))}
-                  </select>
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">Plan</label>
+                    <select
+                      required
+                      value={subPlanId}
+                      onChange={(e) => {
+                        const pid = e.target.value;
+                        setSubPlanId(pid);
+                        const p = activePlans.find((item) => item.id === pid);
+                        if (p && subOrg) {
+                          const base =
+                            subCycle === "Yearly"
+                              ? Number(p.yearly_price ?? 0)
+                              : Number(p.monthly_price ?? 0);
+                          const mult =
+                            p.pricing_model === "Per-Centre"
+                              ? Math.max(1, subOrg.centres_used, Number(subPurchasedCentres) || 1)
+                              : 1;
+                          setSubPayAmount(String(base * mult));
+                        }
+                      }}
+                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                    >
+                      <option value="">Select plan</option>
+                      {activePlans.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} (₹{Number(p.monthly_price ?? 0).toLocaleString("en-IN")}
+                          {p.pricing_model === "Per-Centre" ? "/centre" : ""})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">Cycle</label>
+                    <select
+                      value={subIsTrial ? "Trial" : subCycle}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (v === "Trial") {
+                          setSubIsTrial(true);
+                        } else {
+                          setSubIsTrial(false);
+                          const nextCycle = v as "Monthly" | "Yearly";
+                          setSubCycle(nextCycle);
+                          const p = activePlans.find((item) => item.id === subPlanId);
+                          if (p && subOrg) {
+                            const base =
+                              nextCycle === "Yearly"
+                                ? Number(p.yearly_price ?? 0)
+                                : Number(p.monthly_price ?? 0);
+                            const mult =
+                              p.pricing_model === "Per-Centre"
+                                ? Math.max(1, subOrg.centres_used, Number(subPurchasedCentres) || 1)
+                                : 1;
+                            setSubPayAmount(String(base * mult));
+                          }
+                        }
+                      }}
+                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                    >
+                      <option value="Monthly">Monthly</option>
+                      <option value="Yearly">Yearly</option>
+                      <option value="Trial">Free Trial</option>
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[#374151]">Cycle</label>
-                  <select
-                    value={subIsTrial ? "Trial" : subCycle}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      if (v === "Trial") {
-                        setSubIsTrial(true);
-                      } else {
-                        setSubIsTrial(false);
-                        setSubCycle(v as "Monthly" | "Yearly");
-                      }
-                    }}
-                    className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
-                  >
-                    <option value="Monthly">Monthly</option>
-                    <option value="Yearly">Yearly</option>
-                    <option value="Trial">Free Trial</option>
-                  </select>
-                </div>
+
+                {activePlans.find((item) => item.id === subPlanId)?.pricing_model === "Per-Centre" ? (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">
+                      Number of Centres (billed upfront)
+                    </label>
+                    <input
+                      type="number"
+                      min={Math.max(1, subOrg?.centres_used ?? 1)}
+                      value={subPurchasedCentres}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSubPurchasedCentres(val);
+                        const p = activePlans.find((item) => item.id === subPlanId);
+                        if (p && subOrg) {
+                          const base =
+                            subCycle === "Yearly"
+                              ? Number(p.yearly_price ?? 0)
+                              : Number(p.monthly_price ?? 0);
+                          const mult = Math.max(1, subOrg.centres_used, Number(val) || 1);
+                          setSubPayAmount(String(base * mult));
+                        }
+                      }}
+                      className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                    />
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -1163,7 +1337,30 @@ export function OrganisationsView() {
               </div>
             ) : null}
 
-            <DialogFooter>
+            {subOrg?.subscription_id && subDetailQuery.data?.history?.length ? (
+              <div className="rounded-xl border border-[#E5E7EB] p-3">
+                <div className="mb-2 text-xs font-semibold tracking-wider text-[#6B7280] uppercase">
+                  Recent Audit Events
+                </div>
+                <div className="max-h-28 space-y-1.5 overflow-y-auto text-xs">
+                  {subDetailQuery.data.history.slice(0, 5).map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between gap-2 text-[#374151]"
+                    >
+                      <span>
+                        <span className="font-medium text-[#111827]">{ev.event}</span>
+                        {ev.amount ? ` · ₹${Number(ev.amount).toLocaleString("en-IN")}` : ""}
+                        {ev.reference ? ` (${ev.reference})` : ""}
+                      </span>
+                      <span className="shrink-0 text-[#6B7280]">{formatDate(ev.created_at)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <DialogFooter className="gap-2">
               <button
                 type="button"
                 onClick={() => setSubOrg(null)}
@@ -1171,6 +1368,20 @@ export function OrganisationsView() {
               >
                 Cancel
               </button>
+              {subOrg?.subscription_id && subOrg?.has_active_subscription ? (
+                <button
+                  type="button"
+                  disabled={renewSubMutation.isPending}
+                  onClick={async () => {
+                    if (!subOrg.subscription_id) return;
+                    await renewSubMutation.mutateAsync(subOrg.subscription_id);
+                    setSubOrg(null);
+                  }}
+                  className="h-10 rounded-lg border border-[#104D45] px-4 text-sm font-semibold text-[#104D45] hover:bg-[#E5F9D4]/40"
+                >
+                  {renewSubMutation.isPending ? "Renewing..." : "Renew Now"}
+                </button>
+              ) : null}
               <button
                 type="submit"
                 disabled={createSubMutation.isPending || recordPaymentMutation.isPending}
@@ -1178,7 +1389,7 @@ export function OrganisationsView() {
               >
                 {subOrg?.subscription_id && subOrg?.has_active_subscription
                   ? "Record Payment"
-                  : "Activate Subscription"}
+                  : "Assign & Activate"}
               </button>
             </DialogFooter>
           </form>
@@ -1218,6 +1429,12 @@ export function OrganisationsView() {
                   <div className="font-semibold text-[#111827]">{viewOrg.owner_phone}</div>
                 </div>
                 <div>
+                  <div className="text-xs text-[#6B7280]">Owner Email</div>
+                  <div className="font-semibold text-[#111827]">
+                    {viewOrg.owner_email ?? "Not provided"}
+                  </div>
+                </div>
+                <div>
                   <div className="text-xs text-[#6B7280]">Plan</div>
                   <div className="font-semibold text-[#111827]">
                     {viewOrg.plan_name ?? "No Plan Assigned"}
@@ -1241,6 +1458,8 @@ export function OrganisationsView() {
                     setSubPlanId(defaultPlan?.id ?? "");
                     setSubCycle("Monthly");
                     setSubIsTrial(false);
+                    const initialCentres = Math.max(1, target.purchased_centres ?? target.centres_used);
+                    setSubPurchasedCentres(String(initialCentres));
                     const baseRate = Number(
                       target.monthly_price ?? defaultPlan?.monthly_price ?? 99
                     );
@@ -1249,9 +1468,7 @@ export function OrganisationsView() {
                         ? target.pricing_model
                         : (defaultPlan?.pricing_model ?? "Flat");
                     const computed =
-                      model === "Per-Centre"
-                        ? baseRate * Math.max(1, target.centres_used)
-                        : baseRate;
+                      model === "Per-Centre" ? baseRate * initialCentres : baseRate;
                     setSubPayAmount(String(computed));
                     setSubPayRef(`PAY-${Date.now().toString().slice(-6)}`);
                   }}
@@ -1261,7 +1478,9 @@ export function OrganisationsView() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push("/superadmin/centres")}
+                  onClick={() =>
+                    router.push(`/superadmin/centres?organisation=${encodeURIComponent(viewOrg.name)}`)
+                  }
                   className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
                 >
                   View Centres
@@ -1317,6 +1536,19 @@ export function OrganisationsView() {
                 required
                 value={editOwnerPhone}
                 onChange={(e) => setEditOwnerPhone(e.target.value)}
+                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="edit_owner_email" className="text-sm font-medium">
+                Owner Email
+              </label>
+              <input
+                id="edit_owner_email"
+                type="email"
+                value={editOwnerEmail}
+                onChange={(e) => setEditOwnerEmail(e.target.value)}
+                placeholder="owner@example.com"
                 className="border-input h-10 w-full rounded-lg border px-3 text-sm"
               />
             </div>

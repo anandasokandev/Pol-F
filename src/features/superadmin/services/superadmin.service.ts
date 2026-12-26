@@ -57,7 +57,7 @@ export const superAdminService = {
 
   async updateOrganisation(
     id: string,
-    payload: { name?: string; owner_name?: string; owner_phone?: string }
+    payload: { name?: string; owner_name?: string; owner_phone?: string; owner_email?: string | null }
   ): Promise<OrganisationSummary> {
     const res = await apiClient.patch<SuccessResponse<OrganisationSummary>>(
       `/superadmin/organisations/${id}`,
@@ -119,6 +119,23 @@ export const superAdminService = {
   async createCentre(payload: CentreCreatePayload): Promise<CentreSummary> {
     const res = await apiClient.post<SuccessResponse<CentreSummary>>(
       "/superadmin/centres",
+      payload
+    );
+    return res.data.data;
+  },
+
+  async updateCentre(
+    id: string,
+    payload: {
+      name?: string;
+      district?: string;
+      address?: string;
+      phone?: string;
+      insurance_enabled?: boolean;
+    }
+  ): Promise<CentreSummary> {
+    const res = await apiClient.patch<SuccessResponse<CentreSummary>>(
+      `/superadmin/centres/${id}`,
       payload
     );
     return res.data.data;
@@ -216,6 +233,13 @@ export const superAdminService = {
     return res.data.data;
   },
 
+  async restorePlan(id: string): Promise<PlanRecord> {
+    const res = await apiClient.post<SuccessResponse<PlanRecord>>(
+      `/superadmin/plans/${id}/restore`
+    );
+    return res.data.data;
+  },
+
   async listSettings(signal?: AbortSignal): Promise<PlatformSettingSection[]> {
     const res = await apiClient.get<SuccessResponse<PlatformSettingSection[]>>(
       "/superadmin/settings",
@@ -231,6 +255,7 @@ export const superAdminService = {
     duration_days?: number;
     grace_period_days?: number;
     is_trial?: boolean;
+    purchased_centres?: number;
   }): Promise<SubscriptionDetail> {
     const res = await apiClient.post<SuccessResponse<SubscriptionDetail>>(
       "/superadmin/subscriptions",

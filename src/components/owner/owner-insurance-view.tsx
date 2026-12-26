@@ -63,6 +63,7 @@ import {
   useCreateInsuranceEnquiry,
   useCreateInsurancePolicy,
   useOwnerInsurance,
+  useOwnerSubscriptionStatus,
   useUpdateInsuranceEnquiryStatus,
 } from "@/features/owner/hooks/use-owner";
 import { ownerService } from "@/features/owner/services/owner.service";
@@ -74,6 +75,7 @@ type InsuranceSubTab = (typeof INSURANCE_SUB_TABS)[number];
 export function OwnerInsuranceView() {
   const router = useRouter();
   const { data: user, isLoading: isSessionLoading } = useSession();
+  const subQuery = useOwnerSubscriptionStatus(Boolean(user && !user.is_superadmin));
 
   const [subTab, setSubTab] = React.useState<InsuranceSubTab>("Overview");
   const [selectedCentreId, setSelectedCentreId] = React.useState<string>("all");
@@ -267,7 +269,7 @@ export function OwnerInsuranceView() {
     setIsPolicyModalOpen(false);
   };
 
-  if (isSessionLoading || !user || user.is_superadmin) {
+  if (isSessionLoading || !user || user.is_superadmin || subQuery.isLoading) {
     return (
       <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-6 sm:px-6 lg:px-8">
         <div className="w-full space-y-6">
@@ -277,6 +279,32 @@ export function OwnerInsuranceView() {
             <Skeleton className="h-36 rounded-3xl" />
             <Skeleton className="h-36 rounded-3xl" />
             <Skeleton className="h-36 rounded-3xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (subQuery.data && !subQuery.data.insurance_enabled) {
+    return (
+      <div className="min-h-screen w-full bg-[#F5F7F9] px-4 py-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full space-y-5">
+          <OwnerHeader activeTab="insurance" />
+          <div className="flex min-h-[60vh] items-center justify-center">
+            <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 text-center shadow-xs">
+              <h2 className="text-xl font-bold text-[#111827]">Insurance Module Not Enabled</h2>
+              <p className="mt-2 text-sm text-[#6B7280]">
+                The Insurance module is not enabled for your centres. Please contact your Super
+                Admin to enable Insurance access.
+              </p>
+              <button
+                type="button"
+                onClick={() => router.push("/desk")}
+                className="mt-5 h-10 rounded-lg bg-[#104D45] px-5 text-sm font-semibold text-white"
+              >
+                Back to Dashboard
+              </button>
+            </div>
           </div>
         </div>
       </div>

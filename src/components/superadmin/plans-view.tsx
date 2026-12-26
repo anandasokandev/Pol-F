@@ -11,9 +11,11 @@ import {
   Pause,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { AccessDeniedCard } from "@/components/shared/access-denied-card";
@@ -34,12 +36,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PermissionGuard } from "@/features/auth/components/permission-guard";
+import { DEFAULT_PLAN_MODULES } from "@/features/superadmin/constants/plan-modules";
 import {
   useArchivePlan,
   useCreatePlan,
   usePlans,
+  useRestorePlan,
 } from "@/features/superadmin/hooks/use-superadmin";
-import type { PlanStatus } from "@/features/superadmin/types/superadmin.types";
+import type { PlanRecord, PlanStatus } from "@/features/superadmin/types/superadmin.types";
 
 type StatusTab = "All" | PlanStatus;
 
@@ -61,12 +65,15 @@ function PlanStatusPill({ status }: { status: PlanStatus | string }) {
 }
 
 export function PlansView() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = React.useState<StatusTab>("All");
   const [search, setSearch] = React.useState("");
   const [cycleFilter, setCycleFilter] = React.useState("Billing cycle");
   const [statusFilter, setStatusFilter] = React.useState("Status");
 
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [createCustom, setCreateCustom] = React.useState(false);
+  const [viewPlan, setViewPlan] = React.useState<PlanRecord | null>(null);
   const [planName, setPlanName] = React.useState("");
   const [pricingModel, setPricingModel] = React.useState<"Flat" | "Per-Centre">("Per-Centre");
   const [monthlyPrice, setMonthlyPrice] = React.useState("99");
@@ -83,9 +90,14 @@ export function PlansView() {
 
   const createMutation = useCreatePlan();
   const archiveMutation = useArchivePlan();
+  const restoreMutation = useRestorePlan();
 
   const counts = plansQuery.data?.counts ?? { All: 0, Active: 0, Archived: 0 };
-  const plans = plansQuery.data?.data ?? [];
+  const plans = React.useMemo(() => plansQuery.data?.data ?? [], [plansQuery.data?.data]);
+  const customEnterprisePlan = React.useMemo(
+    () => plans.find((p) => p.is_custom) ?? null,
+    [plans]
+  );
 
   const statusTabs: { id: StatusTab; label: string; count: number }[] = [
     { id: "All", label: "All Plans", count: counts.All ?? 0 },
@@ -99,10 +111,13 @@ export function PlansView() {
     await createMutation.mutateAsync({
       name: planName.trim(),
       pricing_model: pricingModel,
-      monthly_price: Number(monthlyPrice) || 0,
-      yearly_price: Number(yearlyPrice) || 0,
+      is_custom: createCustom,
+      monthly_price: createCustom ? null : Number(monthlyPrice) || 0,
+      yearly_price: createCustom ? null : Number(yearlyPrice) || 0,
+      modules: DEFAULT_PLAN_MODULES,
     });
     setPlanName("");
+    setCreateCustom(false);
     setCreateOpen(false);
   };
 
@@ -126,17 +141,29 @@ export function PlansView() {
             </h1>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href="/superadmin/plans/enterprise"
+              <button
+                type="button"
+                onClick={() => {
+                  if (customEnterprisePlan) {
+                    router.push(`/superadmin/plans/${customEnterprisePlan.slug}`);
+                  } else {
+                    setCreateCustom(true);
+                    setPlanName("Enterprise");
+                    setCreateOpen(true);
+                  }
+                }}
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
               >
                 <Building2 className="h-4 w-4 text-[#374151]" />
                 <span>Custom Enterprise Plan</span>
-              </Link>
+              </button>
 
               <button
                 type="button"
-                onClick={() => setCreateOpen(true)}
+                onClick={() => {
+                  setCreateCustom(false);
+                  setCreateOpen(true);
+                }}
                 className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3B35]"
               >
                 <Plus className="h-4 w-4" />
@@ -316,7 +343,9 @@ export function PlansView() {
                             <td className="px-4 py-4 text-[#374151]">
                               {plan.is_custom
                                 ? "Custom"
-                                : `${plan.max_centres} / ${plan.max_staff}`}
+                                : plan.pricing_model === "Per-Centre"
+                                  ? `Per-Centre · ${plan.max_staff} staff/centre`
+                                  : `${plan.max_centres} / ${plan.max_staff}`}
                             </td>
                             <td className="px-4 py-4">
                               <div className="font-semibold text-[#111827]">
@@ -334,13 +363,14 @@ export function PlansView() {
                             </td>
                             <td className="px-4 py-4">
                               <div className="flex items-center justify-end gap-2">
-                                <Link
-                                  href={`/superadmin/plans/${plan.slug}`}
+                                <button
+                                  type="button"
+                                  onClick={() => setViewPlan(plan)}
                                   aria-label={`View ${plan.name} plan`}
                                   className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151] transition-colors hover:bg-[#E5E7EB]"
                                 >
                                   <Eye className="h-4 w-4" />
-                                </Link>
+                                </button>
 
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
@@ -353,10 +383,8 @@ export function PlansView() {
                                     </button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end" className="w-52">
-                                    <DropdownMenuItem asChild>
-                                      <Link href={`/superadmin/plans/${plan.slug}`}>
-                                        <Eye className="h-4 w-4" /> View plan
-                                      </Link>
+                                    <DropdownMenuItem onClick={() => setViewPlan(plan)}>
+                                      <Eye className="h-4 w-4" /> View plan
                                     </DropdownMenuItem>
                                     <DropdownMenuItem asChild>
                                       <Link href={`/superadmin/plans/${plan.slug}`}>
@@ -369,11 +397,19 @@ export function PlansView() {
                                       </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                      onClick={() => archiveMutation.mutate(plan.id)}
-                                    >
-                                      <Archive className="h-4 w-4" /> Archive plan
-                                    </DropdownMenuItem>
+                                    {plan.status === "Archived" ? (
+                                      <DropdownMenuItem
+                                        onClick={() => restoreMutation.mutate(plan.id)}
+                                      >
+                                        <RotateCcw className="h-4 w-4" /> Restore plan
+                                      </DropdownMenuItem>
+                                    ) : (
+                                      <DropdownMenuItem
+                                        onClick={() => archiveMutation.mutate(plan.id)}
+                                      >
+                                        <Archive className="h-4 w-4" /> Archive plan
+                                      </DropdownMenuItem>
+                                    )}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               </div>
@@ -395,6 +431,84 @@ export function PlansView() {
       </div>
 
       {/* Create Plan Modal */}
+      {/* View Plan Summary Modal */}
+      <Dialog
+        open={Boolean(viewPlan)}
+        onOpenChange={(open) => {
+          if (!open) setViewPlan(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader>
+            <DialogTitle>{viewPlan?.name}</DialogTitle>
+          </DialogHeader>
+          {viewPlan ? (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F9FAFB] p-4">
+                <div>
+                  <div className="text-xs text-[#6B7280]">Pricing Model</div>
+                  <div className="font-semibold text-[#111827]">
+                    {viewPlan.is_custom ? "Custom Enterprise" : viewPlan.pricing_model}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#6B7280]">Status</div>
+                  <div className="mt-0.5">
+                    <PlanStatusPill status={viewPlan.status} />
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#6B7280]">Monthly</div>
+                  <div className="font-semibold text-[#111827]">
+                    {viewPlan.is_custom || viewPlan.monthly_price === null
+                      ? "Custom"
+                      : `₹${Number(viewPlan.monthly_price).toLocaleString("en-IN")}${viewPlan.pricing_model === "Per-Centre" ? "/centre" : ""}`}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#6B7280]">Yearly</div>
+                  <div className="font-semibold text-[#111827]">
+                    {viewPlan.is_custom || viewPlan.yearly_price === null
+                      ? "Custom"
+                      : `₹${Number(viewPlan.yearly_price).toLocaleString("en-IN")}${viewPlan.pricing_model === "Per-Centre" ? "/centre" : ""}`}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#6B7280]">Trial</div>
+                  <div className="font-semibold text-[#111827]">
+                    {viewPlan.trial_enabled ? `${viewPlan.trial_days} days` : "Disabled"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#6B7280]">Subscribers</div>
+                  <div className="font-semibold text-[#111827]">{viewPlan.subscribers_count}</div>
+                </div>
+              </div>
+              <DialogFooter>
+                <button
+                  type="button"
+                  onClick={() => setViewPlan(null)}
+                  className="h-10 rounded-lg border px-4 text-sm font-medium"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const slug = viewPlan.slug;
+                    setViewPlan(null);
+                    router.push(`/superadmin/plans/${slug}`);
+                  }}
+                  className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+                >
+                  Edit Plan
+                </button>
+              </DialogFooter>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>

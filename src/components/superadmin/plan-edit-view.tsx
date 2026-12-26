@@ -9,6 +9,7 @@ import { AccessDeniedCard } from "@/components/shared/access-denied-card";
 import { SuperAdminHeader } from "@/components/superadmin/superadmin-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PermissionGuard } from "@/features/auth/components/permission-guard";
+import { DEFAULT_PLAN_MODULES } from "@/features/superadmin/constants/plan-modules";
 import { usePlanDetail, useUpdatePlan } from "@/features/superadmin/hooks/use-superadmin";
 import type { PlanModule } from "@/features/superadmin/types/superadmin.types";
 
@@ -86,7 +87,7 @@ export function PlanEditView({ id }: { id: string }) {
     setMaxStaff(plan.max_staff);
     setOcrScans(plan.ocr_scans_per_month);
     setStorageGb(plan.document_storage_gb);
-    setModules(plan.modules ?? []);
+    setModules(plan.modules && plan.modules.length > 0 ? plan.modules : DEFAULT_PLAN_MODULES);
     setWhatsappEnabled(plan.whatsapp_enabled);
     setIncludedMessages(plan.included_messages);
     setExtraMessagePrice(plan.extra_message_price);
@@ -359,23 +360,26 @@ export function PlanEditView({ id }: { id: string }) {
                   </p>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label htmlFor="max_centres" className="text-sm font-medium text-[#111827]">
-                        Max centres <span className="text-destructive">*</span>
-                      </label>
-                      <input
-                        id="max_centres"
-                        type="number"
-                        min={1}
-                        value={maxCentres}
-                        onChange={(e) => setMaxCentres(Number(e.target.value))}
-                        className="h-10 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#111827]"
-                      />
-                    </div>
+                    {pricingModel !== "Per-Centre" ? (
+                      <div className="space-y-1.5">
+                        <label htmlFor="max_centres" className="text-sm font-medium text-[#111827]">
+                          Max centres <span className="text-destructive">*</span>
+                        </label>
+                        <input
+                          id="max_centres"
+                          type="number"
+                          min={1}
+                          value={maxCentres}
+                          onChange={(e) => setMaxCentres(Number(e.target.value))}
+                          className="h-10 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#111827]"
+                        />
+                      </div>
+                    ) : null}
 
                     <div className="space-y-1.5">
                       <label htmlFor="max_staff" className="text-sm font-medium text-[#111827]">
-                        Max staff <span className="text-destructive">*</span>
+                        {pricingModel === "Per-Centre" ? "Max staff / centre" : "Max staff"}{" "}
+                        <span className="text-destructive">*</span>
                       </label>
                       <input
                         id="max_staff"

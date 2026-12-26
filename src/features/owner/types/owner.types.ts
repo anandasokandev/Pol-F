@@ -590,5 +590,6 @@ export interface OwnerSubscriptionStatus {
   billing_cycle: string | null;
   expires_at: string | null;
   is_owner: boolean;
+  insurance_enabled?: boolean;
   admin_contact: AdminContactInfo;
 }
