@@ -9,7 +9,9 @@ import {
   Download,
   Filter,
   MessageCircle,
+  MessageSquarePlus,
   Phone,
+  RefreshCw,
   Search,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -18,6 +20,14 @@ import { toast } from "sonner";
 
 import { OwnerHeader } from "@/components/owner/owner-header";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -25,8 +35,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/features/auth/hooks/use-auth";
-import { useOwnerRenewals, useUpdateRenewalFollowup } from "@/features/owner/hooks/use-owner";
-import type { RenewalBucket, RenewalFollowupStatus } from "@/features/owner/types/owner.types";
+import {
+  useCreatePucRecord,
+  useOwnerRenewals,
+  useUpdateRenewalFollowup,
+} from "@/features/owner/hooks/use-owner";
+import type {
+  RenewalBucket,
+  RenewalFollowupStatus,
+  RenewalItem,
+} from "@/features/owner/types/owner.types";
 import { formatDate } from "@/lib/utils";
 
 const VEHICLE_TYPES = [
@@ -133,6 +151,17 @@ export function OwnerRenewalsView() {
   });
 
   const updateFollowupMutation = useUpdateRenewalFollowup();
+  const createPucMutation = useCreatePucRecord();
+
+  const [noteTarget, setNoteTarget] = React.useState<RenewalItem | null>(null);
+  const [noteStatus, setNoteStatus] = React.useState<RenewalFollowupStatus>("Contacted");
+  const [noteText, setNoteText] = React.useState("");
+  const [nextFollowupDate, setNextFollowupDate] = React.useState("");
+
+  const [renewTarget, setRenewTarget] = React.useState<RenewalItem | null>(null);
+  const [renewBsNorm, setRenewBsNorm] = React.useState("BS VI");
+  const [renewFee, setRenewFee] = React.useState("100");
+  const [renewValidUntil, setRenewValidUntil] = React.useState("");
 
   const centres = React.useMemo(() => data?.centres ?? [], [data?.centres]);
   const activeCentre = centres.find((c) => c.id === selectedCentreId);
@@ -522,13 +551,77 @@ export function OwnerRenewalsView() {
                                 )}
                               </DropdownMenuContent>
                             </DropdownMenu>
+                            {rec.notes || rec.next_followup_at ? (
+                              <div className="mt-1 space-y-0.5 text-[11px] text-[#6B7280]">
+                                {rec.notes ? <div className="max-w-[180px] truncate">{rec.notes}</div> : null}
+                                {rec.next_followup_at ? (
+                                  <div className="font-medium text-[#104D45]">
+                                    Callback: {formatDate(rec.next_followup_at)}
+                                  </div>
+                                ) : null}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="px-4 py-3.5">
                             <div className="flex items-center justify-end gap-2">
+                              {rec.followup_status !== "Renewed" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRenewTarget(rec);
+                                    setRenewBsNorm("BS VI");
+                                    setRenewFee("100");
+                                    const in6Months = new Date(
+                                      Date.now() + 180 * 24 * 60 * 60 * 1000
+                                    )
+                                      .toISOString()
+                                      .slice(0, 10);
+                                    setRenewValidUntil(in6Months);
+                                  }}
+                                  title="Quick Renew PUC"
+                                  aria-label={`Quick renew ${rec.rc_number}`}
+                                  className="inline-flex h-8 items-center gap-1 rounded-full bg-[#104D45] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0D4039]"
+                                >
+                                  <RefreshCw className="h-3.5 w-3.5" />
+                                  <span>Renew</span>
+                                </button>
+                              ) : null}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNoteTarget(rec);
+                                  setNoteStatus(rec.followup_status);
+                                  setNoteText(rec.notes ?? "");
+                                  setNextFollowupDate(
+                                    rec.next_followup_at ? rec.next_followup_at.slice(0, 10) : ""
+                                  );
+                                }}
+                                title="Remarks & Callback Date"
+                                aria-label={`Remarks for ${rec.customer_name}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151] transition-colors hover:bg-[#E5E7EB]"
+                              >
+                                <MessageSquarePlus className="h-4 w-4" />
+                              </button>
+
                               <a
-                                href={`https://wa.me/${rec.customer_phone.replace(/\D/g, "")}`}
+                                href={`https://wa.me/${rec.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                                  `Hi ${rec.customer_name}, your PUC certificate for ${rec.rc_number}${
+                                    rec.expiry_date
+                                      ? ` expires on ${formatDate(rec.expiry_date)}`
+                                      : " is due for renewal"
+                                  }. Please visit ${rec.centre_name} to renew it.`
+                                )}`}
                                 target="_blank"
                                 rel="noreferrer"
+                                onClick={() => {
+                                  if (rec.followup_status === "Pending") {
+                                    updateFollowupMutation.mutate({
+                                      recordId: rec.id,
+                                      followupStatus: "Contacted",
+                                    });
+                                  }
+                                }}
                                 aria-label={`WhatsApp ${rec.customer_name}`}
                                 className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534] transition-colors hover:bg-[#DCF7C5]"
                               >
@@ -607,6 +700,188 @@ export function OwnerRenewalsView() {
           )}
         </div>
       </div>
+
+      {/* Remarks & Next Callback Modal */}
+      <Dialog open={Boolean(noteTarget)} onOpenChange={(open) => !open && setNoteTarget(null)}>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Follow-up Remarks &amp; Callback</DialogTitle>
+            <DialogDescription>
+              {noteTarget?.customer_name} · {noteTarget?.rc_number}
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!noteTarget) return;
+              await updateFollowupMutation.mutateAsync({
+                recordId: noteTarget.id,
+                followupStatus: noteStatus,
+                notes: noteText.trim() || null,
+                next_followup_at: nextFollowupDate ? `${nextFollowupDate}T10:00:00Z` : null,
+              });
+              setNoteTarget(null);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Follow-up Status
+              </label>
+              <select
+                value={noteStatus}
+                onChange={(e) => setNoteStatus(e.target.value as RenewalFollowupStatus)}
+                className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+              >
+                {(["Pending", "Contacted", "No response", "Renewed"] as const).map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Call Remarks / Notes
+              </label>
+              <textarea
+                rows={3}
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="e.g. Customer will visit tomorrow morning"
+                className="border-input w-full rounded-lg border p-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Next Callback Date (optional)
+              </label>
+              <input
+                type="date"
+                value={nextFollowupDate}
+                onChange={(e) => setNextFollowupDate(e.target.value)}
+                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setNoteTarget(null)}
+                className="h-10 rounded-lg border px-4 text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={updateFollowupMutation.isPending}
+                className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+              >
+                {updateFollowupMutation.isPending ? "Saving..." : "Save Note"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Quick Renew PUC Modal */}
+      <Dialog open={Boolean(renewTarget)} onOpenChange={(open) => !open && setRenewTarget(null)}>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Quick Renew PUC</DialogTitle>
+            <DialogDescription>
+              Create a new PUC record for {renewTarget?.customer_name} ({renewTarget?.rc_number})
+              and mark this renewal as Renewed.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!renewTarget) return;
+              await createPucMutation.mutateAsync({
+                centre_id: renewTarget.centre_id,
+                customer_name: renewTarget.customer_name,
+                customer_phone: renewTarget.customer_phone,
+                rc_number: renewTarget.rc_number,
+                vehicle_type: renewTarget.vehicle_type,
+                bs_norm: renewBsNorm,
+                test_fee: Number(renewFee) || 0,
+                valid_until: renewValidUntil ? `${renewValidUntil}T23:59:59Z` : undefined,
+                status: "Passed",
+              });
+              await updateFollowupMutation.mutateAsync({
+                recordId: renewTarget.id,
+                followupStatus: "Renewed",
+              });
+              setRenewTarget(null);
+            }}
+            className="space-y-4"
+          >
+            <div className="rounded-xl bg-[#F9FAFB] p-3 text-xs text-[#374151]">
+              <div>
+                <strong>Customer:</strong> {renewTarget?.customer_name} ({renewTarget?.customer_phone}
+                )
+              </div>
+              <div className="mt-1">
+                <strong>Vehicle:</strong> {renewTarget?.rc_number} · {renewTarget?.vehicle_type} (
+                {renewTarget?.centre_name})
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">BS Norm</label>
+                <select
+                  value={renewBsNorm}
+                  onChange={(e) => setRenewBsNorm(e.target.value)}
+                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                >
+                  <option value="BS VI">BS VI</option>
+                  <option value="BS IV">BS IV</option>
+                  <option value="BS III">BS III</option>
+                  <option value="BS II">BS II</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Test Fee (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={renewFee}
+                  onChange={(e) => setRenewFee(e.target.value)}
+                  className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">Valid Until</label>
+              <input
+                type="date"
+                value={renewValidUntil}
+                onChange={(e) => setRenewValidUntil(e.target.value)}
+                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setRenewTarget(null)}
+                className="h-10 rounded-lg border px-4 text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createPucMutation.isPending || updateFollowupMutation.isPending}
+                className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+              >
+                {createPucMutation.isPending ? "Renewing..." : "Save & Mark Renewed"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

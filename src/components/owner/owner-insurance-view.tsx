@@ -20,7 +20,7 @@ import {
   Settings,
   TrendingUp,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import {
   Bar,
@@ -67,17 +67,55 @@ import {
   useUpdateInsuranceEnquiryStatus,
 } from "@/features/owner/hooks/use-owner";
 import { ownerService } from "@/features/owner/services/owner.service";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, normalizeRcNumber } from "@/lib/utils";
 
 const INSURANCE_SUB_TABS = ["Overview", "Enquiries", "Policies", "Renewals", "Reports"] as const;
-type InsuranceSubTab = (typeof INSURANCE_SUB_TABS)[number];
+export type InsuranceSubTab = (typeof INSURANCE_SUB_TABS)[number];
 
-export function OwnerInsuranceView() {
+const INSURANCE_TAB_ROUTES: Record<InsuranceSubTab, string> = {
+  Overview: "/desk/insurance",
+  Enquiries: "/desk/insurance/enquiries",
+  Policies: "/desk/insurance/policies",
+  Renewals: "/desk/insurance/renewals",
+  Reports: "/desk/insurance/reports",
+};
+
+export function OwnerInsuranceView({
+  initialTab = "Overview",
+}: {
+  initialTab?: InsuranceSubTab;
+} = {}) {
   const router = useRouter();
+  const pathname = usePathname();
   const { data: user, isLoading: isSessionLoading } = useSession();
+  const isStaff = user?.desk_role === "Operator";
   const subQuery = useOwnerSubscriptionStatus(Boolean(user && !user.is_superadmin));
 
-  const [subTab, setSubTab] = React.useState<InsuranceSubTab>("Overview");
+  const visibleSubTabs = React.useMemo(
+    () =>
+      isStaff
+        ? INSURANCE_SUB_TABS.filter((t) => t !== "Policies" && t !== "Reports")
+        : INSURANCE_SUB_TABS,
+    [isStaff]
+  );
+
+  const [subTab, setSubTab] = React.useState<InsuranceSubTab>(initialTab);
+
+  React.useEffect(() => {
+    setSubTab(initialTab);
+  }, [initialTab]);
+
+  const navigateToTab = React.useCallback(
+    (tab: InsuranceSubTab) => {
+      setIsAddingPolicy(false);
+      setSubTab(tab);
+      const targetRoute = INSURANCE_TAB_ROUTES[tab];
+      if (pathname !== targetRoute) {
+        router.push(targetRoute);
+      }
+    },
+    [pathname, router]
+  );
   const [selectedCentreId, setSelectedCentreId] = React.useState<string>("all");
   const [periodLabel, setPeriodLabel] = React.useState("This month");
 
@@ -126,8 +164,14 @@ export function OwnerInsuranceView() {
       router.replace("/superadmin");
     } else if (!isSessionLoading && !user) {
       router.replace("/login");
+    } else if (
+      !isSessionLoading &&
+      user?.desk_role === "Operator" &&
+      (initialTab === "Policies" || initialTab === "Reports")
+    ) {
+      router.replace("/desk/insurance");
     }
-  }, [isSessionLoading, user, router]);
+  }, [isSessionLoading, user, router, initialTab]);
 
   const { data: ins, isLoading, isError, refetch } = useOwnerInsurance(selectedCentreId);
   const createEnquiryMutation = useCreateInsuranceEnquiry();
@@ -323,7 +367,7 @@ export function OwnerInsuranceView() {
               <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
                 <button
                   type="button"
-                  onClick={() => setSubTab("Overview")}
+                  onClick={() => navigateToTab("Overview")}
                   className="hover:text-[#111827]"
                 >
                   &lt; Insurance
@@ -519,7 +563,7 @@ export function OwnerInsuranceView() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {subTab === "Policies" ? (
+              {subTab === "Policies" && !isStaff ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -588,7 +632,6 @@ export function OwnerInsuranceView() {
                     centreId:
                       selectedCentreId !== "all" ? selectedCentreId : (centres[0]?.id ?? ""),
                   });
-                  setSubTab("Policies");
                   setIsAddingPolicy(true);
                 }}
                 className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs hover:bg-[#0D4039]"
@@ -602,16 +645,13 @@ export function OwnerInsuranceView() {
 
         {/* Sub-Tabs */}
         <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-[#EAECEF]/70 p-1 sm:w-fit">
-          {INSURANCE_SUB_TABS.map((tab) => {
+          {visibleSubTabs.map((tab) => {
             const isActive = tab === subTab;
             return (
               <button
                 key={tab}
                 type="button"
-                onClick={() => {
-                  setIsAddingPolicy(false);
-                  setSubTab(tab);
-                }}
+                onClick={() => navigateToTab(tab)}
                 className={
                   isActive
                     ? "rounded-full bg-[#104D45] px-5 py-2 text-sm font-semibold text-white shadow-2xs transition-colors"
@@ -636,7 +676,7 @@ export function OwnerInsuranceView() {
             onSuccess={() => {
               setIsAddingPolicy(false);
               setAddPolicyPrefill(null);
-              setSubTab("Policies");
+              navigateToTab(isStaff ? "Renewals" : "Policies");
             }}
           />
         ) : isError ? (
@@ -653,7 +693,13 @@ export function OwnerInsuranceView() {
         ) : subTab === "Overview" ? (
           <>
             {/* 4 KPI Cards */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div
+              className={
+                isStaff
+                  ? "grid grid-cols-1 gap-4 sm:grid-cols-3"
+                  : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+              }
+            >
               {/* Open Enquiries (Lime Gradient) */}
               <div className="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-5 text-[#111827] shadow-xs">
                 <div className="flex items-start justify-between">
@@ -692,24 +738,26 @@ export function OwnerInsuranceView() {
                 </div>
               </div>
 
-              {/* Active Policies */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#374151]">Active Policies</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
+              {/* Active Policies (hidden for staff) */}
+              {!isStaff ? (
+                <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
+                  <div className="flex items-start justify-between">
+                    <span className="text-sm font-medium text-[#374151]">Active Policies</span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
+                      <ArrowUpRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
+                    {isLoading ? "—" : (ins?.active_policies_count ?? 0).toLocaleString("en-IN")}
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+                      <Layers className="h-3.5 w-3.5" />
+                      Across all centres
+                    </span>
+                  </div>
                 </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
-                  {isLoading ? "—" : (ins?.active_policies_count ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
-                    <Layers className="h-3.5 w-3.5" />
-                    Across all centres
-                  </span>
-                </div>
-              </div>
+              ) : null}
 
               {/* Upcoming Renewals */}
               <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
@@ -733,8 +781,9 @@ export function OwnerInsuranceView() {
 
             {/* Middle Row: Conversion Chart + Today's Pending Follow-ups */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Enquiry Conversion */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-5">
+              {/* Enquiry Conversion (hidden for staff) */}
+              {!isStaff ? (
+                <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-5">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-bold text-[#111827]">Enquiry Conversion</h2>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
@@ -803,16 +852,23 @@ export function OwnerInsuranceView() {
                   </span>
                 </div>
               </div>
+              ) : null}
 
               {/* Today's Pending Follow-ups */}
-              <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7">
+              <div
+                className={
+                  isStaff
+                    ? "rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-12"
+                    : "rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7"
+                }
+              >
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-bold text-[#111827]">
                     Today&apos;s Pending Follow-ups
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setSubTab("Enquiries")}
+                    onClick={() => navigateToTab("Enquiries")}
                     className="inline-flex items-center gap-1 text-sm font-semibold text-[#104D45] hover:underline"
                   >
                     <span>View all</span>
@@ -893,7 +949,7 @@ export function OwnerInsuranceView() {
                 <h2 className="text-lg font-bold text-[#111827]">Upcoming Insurance Renewals</h2>
                 <button
                   type="button"
-                  onClick={() => setSubTab("Renewals")}
+                  onClick={() => navigateToTab("Renewals")}
                   className="inline-flex items-center gap-1 text-sm font-semibold text-[#104D45] hover:underline"
                 >
                   <span>View all</span>
@@ -983,7 +1039,6 @@ export function OwnerInsuranceView() {
                 rcNumber: enq.rc_number,
                 vehicleType: enq.vehicle_type,
               });
-              setSubTab("Policies");
               setIsAddingPolicy(true);
             }}
           />
@@ -1015,7 +1070,7 @@ export function OwnerInsuranceView() {
             onSelectCentreId={setSelectedCentreId}
             onViewEnquiry={(enq) => {
               setJumpEnquiryId(enq.id);
-              setSubTab("Enquiries");
+              navigateToTab("Enquiries");
             }}
             onNewEnquiry={(pol) => {
               setEnqCentreId(pol.centre_id);
@@ -1028,7 +1083,7 @@ export function OwnerInsuranceView() {
             }}
             onViewPolicy={(pol) => {
               setJumpPolicyId(pol.id);
-              setSubTab("Policies");
+              navigateToTab("Policies");
             }}
             onExportCsv={(rows) => {
               if (rows.length === 0) {
@@ -1079,11 +1134,11 @@ export function OwnerInsuranceView() {
             staffNames={ins?.staff_names ?? []}
             selectedCentreId={selectedCentreId}
             onSelectCentreId={setSelectedCentreId}
-            onJumpToEnquiries={() => setSubTab("Enquiries")}
-            onJumpToRenewals={() => setSubTab("Renewals")}
+            onJumpToEnquiries={() => navigateToTab("Enquiries")}
+            onJumpToRenewals={() => navigateToTab("Renewals")}
             onViewEnquiry={(enq) => {
               setJumpEnquiryId(enq.id);
-              setSubTab("Enquiries");
+              navigateToTab("Enquiries");
             }}
             deskRole={user.desk_role}
             currentUserName={user.name}
@@ -1107,10 +1162,10 @@ export function OwnerInsuranceView() {
                   type="text"
                   value={enqRc}
                   onChange={(e) => {
-                    setEnqRc(e.target.value.toUpperCase());
+                    setEnqRc(normalizeRcNumber(e.target.value));
                     setEnqMatchedRecord(false);
                   }}
-                  placeholder="KL 07 AB 1234"
+                  placeholder="KL07AB1234"
                   className="h-10 flex-1 rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm font-medium text-[#111827] uppercase outline-none focus:border-[#104D45]"
                 />
                 <button
@@ -1379,8 +1434,8 @@ export function OwnerInsuranceView() {
                 <input
                   type="text"
                   value={polRc}
-                  onChange={(e) => setPolRc(e.target.value.toUpperCase())}
-                  placeholder="KL 07 AB 1234"
+                  onChange={(e) => setPolRc(normalizeRcNumber(e.target.value))}
+                  placeholder="KL07AB1234"
                   className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm uppercase"
                 />
               </div>

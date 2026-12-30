@@ -314,6 +314,8 @@ export interface RenewalItem {
   vehicle_type: string;
   expiry_date: string | null;
   followup_status: RenewalFollowupStatus;
+  notes?: string | null;
+  next_followup_at?: string | null;
 }
 
 export interface RenewalListParams {

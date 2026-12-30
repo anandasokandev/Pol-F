@@ -708,22 +708,32 @@ export function OrganisationsView() {
                                     <DropdownMenuItem
                                       onClick={() => {
                                         const defaultPlan = activePlans[0];
+                                        const model =
+                                          org.subscription_id && org.has_active_subscription
+                                            ? org.pricing_model
+                                            : (defaultPlan?.pricing_model ?? "Flat");
+                                        const defaultCycle: "Monthly" | "Yearly" =
+                                          model === "Per-Centre" ? "Yearly" : "Monthly";
                                         setSubOrg(org);
                                         setSubPlanId(defaultPlan?.id ?? "");
-                                        setSubCycle("Monthly");
+                                        setSubCycle(defaultCycle);
                                         setSubIsTrial(false);
                                         const initialCentres = Math.max(
                                           1,
                                           org.purchased_centres ?? org.centres_used
                                         );
                                         setSubPurchasedCentres(String(initialCentres));
-                                        const baseRate = Number(
-                                          org.monthly_price ?? defaultPlan?.monthly_price ?? 99
-                                        );
-                                        const model =
-                                          org.subscription_id && org.has_active_subscription
-                                            ? org.pricing_model
-                                            : (defaultPlan?.pricing_model ?? "Flat");
+                                        const baseRate =
+                                          defaultCycle === "Yearly"
+                                            ? Number(
+                                                org.yearly_price ??
+                                                  defaultPlan?.yearly_price ??
+                                                  Number(org.monthly_price ?? defaultPlan?.monthly_price ?? 99) *
+                                                    12
+                                              )
+                                            : Number(
+                                                org.monthly_price ?? defaultPlan?.monthly_price ?? 99
+                                              );
                                         const computed =
                                           model === "Per-Centre"
                                             ? baseRate * initialCentres
@@ -905,9 +915,12 @@ export function OrganisationsView() {
                     setSelectedPlanId(pid);
                     const p = activePlans.find((item) => item.id === pid);
                     if (p) {
+                      const nextCycle: "Monthly" | "Yearly" =
+                        p.pricing_model === "Per-Centre" ? "Yearly" : billingCycle;
+                      setBillingCycle(nextCycle);
                       const unit =
-                        billingCycle === "Yearly"
-                          ? Number(p.yearly_price ?? 0)
+                        nextCycle === "Yearly"
+                          ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
                           : Number(p.monthly_price ?? 0);
                       const count =
                         p.pricing_model === "Per-Centre"
@@ -962,8 +975,11 @@ export function OrganisationsView() {
                         }}
                         className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
                       >
-                        <option value="Monthly">Monthly</option>
-                        <option value="Yearly">Yearly</option>
+                        {activePlans.find((item) => item.id === selectedPlanId)?.pricing_model !==
+                        "Per-Centre" ? (
+                          <option value="Monthly">Monthly</option>
+                        ) : null}
+                        <option value="Yearly">Yearly (charged annually)</option>
                         <option value="Trial">Free Trial</option>
                       </select>
                     </div>
@@ -1222,9 +1238,12 @@ export function OrganisationsView() {
                         setSubPlanId(pid);
                         const p = activePlans.find((item) => item.id === pid);
                         if (p && subOrg) {
+                          const nextCycle: "Monthly" | "Yearly" =
+                            p.pricing_model === "Per-Centre" ? "Yearly" : subCycle;
+                          setSubCycle(nextCycle);
                           const base =
-                            subCycle === "Yearly"
-                              ? Number(p.yearly_price ?? 0)
+                            nextCycle === "Yearly"
+                              ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
                               : Number(p.monthly_price ?? 0);
                           const mult =
                             p.pricing_model === "Per-Centre"
@@ -1272,8 +1291,11 @@ export function OrganisationsView() {
                       }}
                       className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
                     >
-                      <option value="Monthly">Monthly</option>
-                      <option value="Yearly">Yearly</option>
+                      {activePlans.find((item) => item.id === subPlanId)?.pricing_model !==
+                      "Per-Centre" ? (
+                        <option value="Monthly">Monthly</option>
+                      ) : null}
+                      <option value="Yearly">Yearly (charged annually)</option>
                       <option value="Trial">Free Trial</option>
                     </select>
                   </div>
@@ -1454,19 +1476,26 @@ export function OrganisationsView() {
                     const target = viewOrg;
                     setViewOrg(null);
                     const defaultPlan = activePlans[0];
-                    setSubOrg(target);
-                    setSubPlanId(defaultPlan?.id ?? "");
-                    setSubCycle("Monthly");
-                    setSubIsTrial(false);
-                    const initialCentres = Math.max(1, target.purchased_centres ?? target.centres_used);
-                    setSubPurchasedCentres(String(initialCentres));
-                    const baseRate = Number(
-                      target.monthly_price ?? defaultPlan?.monthly_price ?? 99
-                    );
                     const model =
                       target.subscription_id && target.has_active_subscription
                         ? target.pricing_model
                         : (defaultPlan?.pricing_model ?? "Flat");
+                    const defaultCycle: "Monthly" | "Yearly" =
+                      model === "Per-Centre" ? "Yearly" : "Monthly";
+                    setSubOrg(target);
+                    setSubPlanId(defaultPlan?.id ?? "");
+                    setSubCycle(defaultCycle);
+                    setSubIsTrial(false);
+                    const initialCentres = Math.max(1, target.purchased_centres ?? target.centres_used);
+                    setSubPurchasedCentres(String(initialCentres));
+                    const baseRate =
+                      defaultCycle === "Yearly"
+                        ? Number(
+                            target.yearly_price ??
+                              defaultPlan?.yearly_price ??
+                              Number(target.monthly_price ?? defaultPlan?.monthly_price ?? 99) * 12
+                          )
+                        : Number(target.monthly_price ?? defaultPlan?.monthly_price ?? 99);
                     const computed =
                       model === "Per-Centre" ? baseRate * initialCentres : baseRate;
                     setSubPayAmount(String(computed));

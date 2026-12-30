@@ -78,7 +78,7 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
       return false;
     }
     if (user?.desk_role === "Operator") {
-      return !["finance", "centres", "staff"].includes(item.id);
+      return !["finance", "reports", "centres", "staff"].includes(item.id);
     }
     return true;
   });

@@ -29,7 +29,7 @@ import {
 } from "@/features/owner/hooks/use-owner";
 import { ownerService } from "@/features/owner/services/owner.service";
 import type { InsurancePolicy, OwnerCentreOption } from "@/features/owner/types/owner.types";
-import { cn } from "@/lib/utils";
+import { cn, normalizeRcNumber } from "@/lib/utils";
 
 const INSURER_OPTIONS = [
   "Bajaj Allianz",
@@ -458,10 +458,10 @@ export function InsuranceAddPolicyView({
                     required
                     value={rcNumber}
                     onChange={(e) => {
-                      setRcNumber(e.target.value.toUpperCase());
+                      setRcNumber(normalizeRcNumber(e.target.value));
                       setLinkedFound(false);
                     }}
-                    placeholder="KL 07 AB 1234"
+                    placeholder="KL07AB1234"
                     className="h-9 flex-1 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm uppercase outline-none focus:border-[#104D45] focus:bg-white"
                   />
                   <button

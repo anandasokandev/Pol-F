@@ -241,7 +241,13 @@ export function PlanEditView({ id }: { id: string }) {
                         <input
                           id="monthly_price"
                           value={monthlyPrice}
-                          onChange={(e) => setMonthlyPrice(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setMonthlyPrice(val);
+                            if (pricingModel === "Per-Centre") {
+                              setYearlyPrice(String((Number(val) || 0) * 12));
+                            }
+                          }}
                           className="h-full w-full px-3 text-sm text-[#111827] focus:outline-none"
                         />
                       </div>

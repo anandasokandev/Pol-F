@@ -540,7 +540,7 @@ export function PlansView() {
                   setPricingModel(next);
                   if (next === "Per-Centre") {
                     setMonthlyPrice("99");
-                    setYearlyPrice("999");
+                    setYearlyPrice(String(99 * 12));
                   } else {
                     setMonthlyPrice("299");
                     setYearlyPrice("2999");
@@ -563,7 +563,13 @@ export function PlansView() {
                   id="new_monthly_price"
                   type="number"
                   value={monthlyPrice}
-                  onChange={(e) => setMonthlyPrice(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setMonthlyPrice(val);
+                    if (pricingModel === "Per-Centre") {
+                      setYearlyPrice(String((Number(val) || 0) * 12));
+                    }
+                  }}
                   className="border-input h-10 w-full rounded-lg border px-3 text-sm"
                 />
               </div>

@@ -41,6 +41,7 @@ import { useSession } from "@/features/auth/hooks/use-auth";
 import {
   useCreateCustomer,
   useOwnerCustomers,
+  usePucRecords,
   useUpdateCustomer,
 } from "@/features/owner/hooks/use-owner";
 import type {
@@ -48,7 +49,7 @@ import type {
   CustomerType,
   ReminderConsent,
 } from "@/features/owner/types/owner.types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, normalizeRcNumber } from "@/lib/utils";
 
 type CustomerTypeTab = "ALL" | CustomerType;
 type ConsentFilter = "ALL" | ReminderConsent;
@@ -113,6 +114,15 @@ export function OwnerCustomersView() {
   const [isAddOpen, setIsAddOpen] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<CustomerItem | null>(null);
   const [vehiclesCustomer, setVehiclesCustomer] = React.useState<CustomerItem | null>(null);
+  const [historyCustomer, setHistoryCustomer] = React.useState<CustomerItem | null>(null);
+  const historyQuery = usePucRecords(
+    {
+      search: historyCustomer?.phone ?? "",
+      page: 1,
+      page_size: 50,
+    },
+    Boolean(historyCustomer)
+  );
 
   // Form state
   const [name, setName] = React.useState("");
@@ -594,7 +604,7 @@ export function OwnerCustomersView() {
                                     <Car className="mr-2 h-4 w-4" />
                                     <span>Manage vehicles</span>
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => router.push("/desk/tests")}>
+                                  <DropdownMenuItem onClick={() => setHistoryCustomer(c)}>
                                     <FileText className="mr-2 h-4 w-4" />
                                     <span>PUC test history</span>
                                   </DropdownMenuItem>
@@ -801,8 +811,15 @@ export function OwnerCustomersView() {
                 id="cust-rcs"
                 type="text"
                 value={linkedRcs}
-                onChange={(e) => setLinkedRcs(e.target.value.toUpperCase())}
-                placeholder="KL 07 AB 1234, KL 07 CD 5678"
+                onChange={(e) =>
+                  setLinkedRcs(
+                    e.target.value
+                      .split(",")
+                      .map((part) => normalizeRcNumber(part))
+                      .join(", ")
+                  )
+                }
+                placeholder="KL07AB1234, KL07CD5678"
                 className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] uppercase outline-none focus:border-[#104D45] focus:bg-white"
               />
             </div>
@@ -1013,6 +1030,102 @@ export function OwnerCustomersView() {
               <p className="text-sm text-[#6B7280]">No vehicles linked yet.</p>
             )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* PUC Test History Modal */}
+      <Dialog
+        open={Boolean(historyCustomer)}
+        onOpenChange={(open) => !open && setHistoryCustomer(null)}
+      >
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[680px]">
+          <DialogHeader>
+            <DialogTitle>{historyCustomer?.name} — PUC Test History</DialogTitle>
+            <DialogDescription>
+              All PUC tests opted by {historyCustomer?.name} ({historyCustomer?.phone}).
+            </DialogDescription>
+          </DialogHeader>
+          {historyQuery.isLoading ? (
+            <div className="space-y-2 py-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : (historyQuery.data?.items ?? []).length === 0 ? (
+            <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-6 text-center text-sm text-[#6B7280]">
+              No PUC test records found for this customer.
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[#E5E7EB]">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="bg-[#F9FAFB] font-semibold text-[#374151]">
+                    <th className="px-3 py-2.5">Tested On</th>
+                    <th className="px-3 py-2.5">RC Number</th>
+                    <th className="px-3 py-2.5">Vehicle / BS</th>
+                    <th className="px-3 py-2.5">Centre</th>
+                    <th className="px-3 py-2.5">Valid Until</th>
+                    <th className="px-3 py-2.5">Fee</th>
+                    <th className="px-3 py-2.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F4F6]">
+                  {(historyQuery.data?.items ?? []).map((rec) => (
+                    <tr key={rec.id} className="hover:bg-[#F9FAFB]">
+                      <td className="px-3 py-2.5 font-medium text-[#111827]">
+                        {formatDate(rec.tested_at)}
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-[#104D45]">
+                        {rec.rc_number}
+                      </td>
+                      <td className="px-3 py-2.5 text-[#374151]">
+                        {rec.vehicle_type} · {rec.bs_norm}
+                      </td>
+                      <td className="px-3 py-2.5 text-[#374151]">{rec.centre_name}</td>
+                      <td className="px-3 py-2.5 text-[#374151]">
+                        {rec.valid_until ? formatDate(rec.valid_until) : "—"}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-[#111827]">
+                        ₹{Number(rec.test_fee).toLocaleString("en-IN")}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 font-semibold ${
+                            rec.status === "Passed"
+                              ? "bg-[#E5F9D4] text-[#166534]"
+                              : rec.status === "Failed"
+                                ? "bg-[#FEE2E2] text-[#991B1B]"
+                                : "bg-[#FEF3C7] text-[#92400E]"
+                          }`}
+                        >
+                          {rec.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={() => setHistoryCustomer(null)}
+              className="h-9 rounded-lg border px-4 text-sm font-medium"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setHistoryCustomer(null);
+                router.push("/desk/tests");
+              }}
+              className="h-9 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+            >
+              Open Tests Page
+            </button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

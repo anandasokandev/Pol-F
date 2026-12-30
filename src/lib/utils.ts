@@ -21,6 +21,10 @@ export function formatDateTime(
   return isValid(date) ? format(date, pattern) : "—";
 }
 
+export function normalizeRcNumber(value: string) {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 export function sanitizeRedirectPath(path: string | null | undefined, fallback = "/superadmin") {
   if (!path) return fallback;
   if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) {

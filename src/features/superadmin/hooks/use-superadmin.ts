@@ -235,6 +235,44 @@ export function useCancelSubscription() {
   });
 }
 
+export function useExtendSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, days }: { id: string; days: number }) =>
+      superAdminService.extendSubscription(id, days),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: superAdminKeys.all });
+      toast.success("Subscription validity extended.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useChangeSubscriptionPlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        plan_id: string;
+        billing_cycle?: "Monthly" | "Yearly";
+        purchased_centres?: number;
+        payment_amount?: number;
+        payment_reference?: string;
+        refund_difference?: boolean;
+      };
+    }) => superAdminService.changeSubscriptionPlan(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: superAdminKeys.all });
+      toast.success("Subscription plan updated.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
 export function useCreateSubscription() {
   const qc = useQueryClient();
   return useMutation({

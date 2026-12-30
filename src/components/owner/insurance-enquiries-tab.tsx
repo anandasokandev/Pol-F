@@ -56,7 +56,7 @@ import type {
   InsuranceEnquiryStatus,
   OwnerCentreOption,
 } from "@/features/owner/types/owner.types";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, normalizeRcNumber } from "@/lib/utils";
 
 const STATUS_TABS: Array<{ id: "All" | InsuranceEnquiryStatus; label: string }> = [
   { id: "All", label: "All" },
@@ -214,8 +214,10 @@ export function InsuranceEnquiriesTab({
       }
       if (dateFilter === "Overdue" && !e.is_overdue) return false;
       if (q) {
+        const compactQ = normalizeRcNumber(q);
         const hay = `${e.rc_number} ${e.customer_name} ${e.customer_phone} ${e.code}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const rcHit = compactQ ? normalizeRcNumber(e.rc_number).includes(compactQ) : false;
+        if (!hay.includes(q) && !rcHit) return false;
       }
       return true;
     });

@@ -144,7 +144,7 @@ describe("OrganisationsView modals", () => {
     await user.type(centresInput, "3");
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue("297")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("2997")).toBeInTheDocument();
     });
   });
 });

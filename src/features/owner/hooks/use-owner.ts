@@ -29,8 +29,15 @@ import type {
 export const ownerKeys = {
   all: ["owner"] as const,
   subscriptionStatus: () => [...ownerKeys.all, "subscription-status"] as const,
-  overview: (centreId?: string, period?: string) =>
-    [...ownerKeys.all, "overview", centreId ?? "all", period ?? "this_month"] as const,
+  overview: (centreId?: string, period?: string, dateFrom?: string, dateTo?: string) =>
+    [
+      ...ownerKeys.all,
+      "overview",
+      centreId ?? "all",
+      period ?? "this_month",
+      dateFrom ?? "",
+      dateTo ?? "",
+    ] as const,
   records: (params: PucRecordListParams) => [...ownerKeys.all, "records", params] as const,
   centres: (params: { search?: string; status?: string }) =>
     [...ownerKeys.all, "centres", params] as const,
@@ -47,10 +54,16 @@ export const ownerKeys = {
   insurance: (centreId?: string) => [...ownerKeys.all, "insurance", centreId ?? "all"] as const,
 };
 
-export function useOwnerOverview(centreId?: string, period?: string) {
+export function useOwnerOverview(
+  centreId?: string,
+  period?: string,
+  dateFrom?: string,
+  dateTo?: string
+) {
   return useQuery({
-    queryKey: ownerKeys.overview(centreId, period),
-    queryFn: ({ signal }) => ownerService.getOverview({ centreId, period }, signal),
+    queryKey: ownerKeys.overview(centreId, period, dateFrom, dateTo),
+    queryFn: ({ signal }) =>
+      ownerService.getOverview({ centreId, period, dateFrom, dateTo }, signal),
   });
 }
 
@@ -71,10 +84,11 @@ export function useCreatePucRecord() {
   });
 }
 
-export function usePucRecords(params: PucRecordListParams) {
+export function usePucRecords(params: PucRecordListParams, enabled = true) {
   return useQuery({
     queryKey: ownerKeys.records(params),
     queryFn: ({ signal }) => ownerService.listPucRecords(params, signal),
+    enabled,
   });
 }
 
@@ -356,10 +370,19 @@ export function useUpdateRenewalFollowup() {
     mutationFn: ({
       recordId,
       followupStatus,
+      notes,
+      next_followup_at,
     }: {
       recordId: string;
-      followupStatus: RenewalFollowupStatus;
-    }) => ownerService.updateRenewalFollowup(recordId, followupStatus),
+      followupStatus?: RenewalFollowupStatus;
+      notes?: string | null;
+      next_followup_at?: string | null;
+    }) =>
+      ownerService.updateRenewalFollowup(recordId, {
+        ...(followupStatus !== undefined ? { followup_status: followupStatus } : {}),
+        ...(notes !== undefined ? { notes } : {}),
+        ...(next_followup_at !== undefined ? { next_followup_at } : {}),
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
       toast.success("Follow-up status updated.");
@@ -587,6 +610,27 @@ export function useExtractPolicyOcr() {
     onError: (err: unknown) => {
       const message =
         err instanceof Error && err.message ? err.message : "Failed to scan policy document.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useBulkAssignInsuranceRenewals() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: {
+      policy_ids: string[];
+      assigned_to?: string;
+      staff_names?: string[];
+    }) => ownerService.bulkAssignInsuranceRenewals(payload),
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
+      toast.success(`Assigned ${data.assigned_count} renewal(s) successfully.`);
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Failed to assign renewals.";
       toast.error(message);
     },
   });

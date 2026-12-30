@@ -46,12 +46,16 @@ import {
 } from "@/features/owner/hooks/use-owner";
 import { resolveServiceRateFee } from "@/features/owner/utils/service-rates";
 import type { PucLinkedVehicleOption, PucRecordStatus } from "@/features/owner/types/owner.types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, normalizeRcNumber } from "@/lib/utils";
 
 const PERIOD_OPTIONS = [
+  { id: "today", label: "Today" },
+  { id: "this_week", label: "This week" },
   { id: "this_month", label: "This month" },
-  { id: "last_3_months", label: "Last 3 months" },
+  { id: "previous_month", label: "Previous month" },
+  { id: "this_year", label: "This year" },
   { id: "all_time", label: "All time" },
+  { id: "custom", label: "Custom date" },
 ] as const;
 
 const BS_OPTIONS = ["BS VI", "BS IV", "BS III", "BS II"] as const;
@@ -84,9 +88,13 @@ function PucStatusBadge({ status }: { status: PucRecordStatus }) {
 export function OwnerOverview() {
   const router = useRouter();
   const { data: user, isLoading: isSessionLoading } = useSession();
+  const isStaff = user?.desk_role === "Operator";
 
   const [selectedCentreId, setSelectedCentreId] = React.useState<string>("all");
   const [period, setPeriod] = React.useState<string>("this_month");
+  const todayIso = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [dateFrom, setDateFrom] = React.useState<string>(todayIso);
+  const [dateTo, setDateTo] = React.useState<string>(todayIso);
   const [entryMode, setEntryMode] = React.useState<"manual" | "upload">("manual");
   const [showExtraFields, setShowExtraFields] = React.useState<boolean>(false);
   const [showAllRecords, setShowAllRecords] = React.useState<boolean>(false);
@@ -107,6 +115,7 @@ export function OwnerOverview() {
   const [certificateNumber, setCertificateNumber] = React.useState<string>("");
   const [notes, setNotes] = React.useState<string>("");
   const [selectedFileName, setSelectedFileName] = React.useState<string | null>(null);
+  const [isDraggingOcr, setIsDraggingOcr] = React.useState(false);
 
   React.useEffect(() => {
     if (!isSessionLoading && user?.is_superadmin) {
@@ -121,7 +130,12 @@ export function OwnerOverview() {
     isLoading,
     isError,
     refetch,
-  } = useOwnerOverview(selectedCentreId, period);
+  } = useOwnerOverview(
+    selectedCentreId,
+    period,
+    period === "custom" ? dateFrom : undefined,
+    period === "custom" ? dateTo : undefined
+  );
   const createPucMutation = useCreatePucRecord();
   const extractOcrMutation = useExtractPucOcr();
   const phoneLookup = usePucPhoneLookup(customerPhone);
@@ -355,15 +369,39 @@ export function OwnerOverview() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Export */}
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
-            >
-              <Download className="h-4 w-4 text-[#4B5563]" />
-              <span>Export</span>
-            </button>
+            {period === "custom" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  aria-label="From date"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="h-10 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs font-medium text-[#111827] shadow-2xs"
+                />
+                <span className="text-xs text-[#6B7280]">to</span>
+                <input
+                  type="date"
+                  aria-label="To date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="h-10 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs font-medium text-[#111827] shadow-2xs"
+                />
+              </div>
+            ) : null}
+
+            {/* Export (hidden for Operator/staff) */}
+            {!isStaff ? (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+              >
+                <Download className="h-4 w-4 text-[#4B5563]" />
+                <span>Export</span>
+              </button>
+            ) : null}
 
             {/* Status Filter */}
             <DropdownMenu>
@@ -406,8 +444,9 @@ export function OwnerOverview() {
           </div>
         ) : (
           <>
-            {/* 4 KPI Cards */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {/* 4 KPI Cards (hidden for Operator/staff) */}
+            {!isStaff ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {/* Tests Card (Lime Gradient) */}
               <div className="relative flex flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-5 text-[#111827] shadow-xs">
                 <div className="flex items-start justify-between">
@@ -485,11 +524,13 @@ export function OwnerOverview() {
                 </div>
               </div>
             </div>
+            ) : null}
 
             {/* Middle Row: Chart + PUC Entry */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Test Activity & Revenue Chart */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7">
+              {/* Test Activity & Revenue Chart (hidden for Operator/staff) */}
+              {!isStaff ? (
+                <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-bold text-[#111827]">Test Activity &amp; Revenue</h2>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
@@ -572,9 +613,16 @@ export function OwnerOverview() {
                   </span>
                 </div>
               </div>
+              ) : null}
 
               {/* PUC Entry Card */}
-              <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-5">
+              <div
+                className={
+                  isStaff
+                    ? "rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-12"
+                    : "rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-5"
+                }
+              >
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-bold text-[#111827]">PUC Entry</h2>
 
@@ -679,8 +727,8 @@ export function OwnerOverview() {
                           id="puc-rc"
                           type="text"
                           value={rcNumber}
-                          onChange={(e) => setRcNumber(e.target.value.toUpperCase())}
-                          placeholder="KL 07 AB 1234"
+                          onChange={(e) => setRcNumber(normalizeRcNumber(e.target.value))}
+                          placeholder="KL07AB1234"
                           className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] uppercase outline-none focus:border-[#104D45] focus:bg-white"
                         />
                       </div>
@@ -898,66 +946,91 @@ export function OwnerOverview() {
                   </form>
                 ) : (
                   <div className="space-y-4">
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-4 py-8 text-center transition-colors hover:border-[#104D45]">
-                      <Upload className="mb-2 h-7 w-7 text-[#104D45]" />
-                      <span className="text-sm font-semibold text-[#111827]">
-                        {extractOcrMutation.isPending
-                          ? "Scanning certificate with local OCR..."
-                          : selectedFileName
-                            ? selectedFileName
-                            : "Choose PUC certificate image or PDF"}
-                      </span>
-                      <span className="mt-1 text-xs text-[#6B7280]">
-                        {extractOcrMutation.isPending
-                          ? "Extracting RC number, BS norm, vehicle type and validity"
-                          : "Local OCR will automatically populate the entry fields"}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*,.pdf"
-                        disabled={extractOcrMutation.isPending}
-                        className="sr-only"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setSelectedFileName(file.name);
-                          try {
-                            const extracted = await extractOcrMutation.mutateAsync(file);
-                            if (extracted.customer_name) setCustomerName(extracted.customer_name);
-                            if (extracted.customer_phone) {
-                              setCustomerPhone(extracted.customer_phone);
-                            }
-                            if (extracted.rc_number) setRcNumber(extracted.rc_number);
-                            if (extracted.bs_norm) setBsNorm(extracted.bs_norm);
-                            if (extracted.vehicle_type) setVehicleType(extracted.vehicle_type);
-                            if (extracted.fuel_type) setFuelType(extracted.fuel_type);
-                            if (extracted.certificate_number) {
-                              setCertificateNumber(extracted.certificate_number);
-                            }
-                            if (extracted.test_fee !== null && extracted.test_fee !== undefined) {
-                              setIsFeeManuallyEdited(true);
-                              setTestFee(String(extracted.test_fee));
-                            } else {
-                              setIsFeeManuallyEdited(false);
-                            }
-                            if (extracted.valid_until) setValidUntil(extracted.valid_until);
-                            if (extracted.status) setStatus(extracted.status);
-                            if (
-                              extracted.fuel_type ||
-                              extracted.certificate_number ||
-                              extracted.valid_until ||
-                              extracted.test_fee !== null
-                            ) {
-                              setShowExtraFields(true);
-                            }
-                            setEntryMode("manual");
-                            toast.success("Certificate scanned! Review fields and save.");
-                          } catch {
-                            // Error toast handled by useExtractPucOcr
+                    {(() => {
+                      const handleOcrFile = async (file: File) => {
+                        setSelectedFileName(file.name);
+                        try {
+                          const extracted = await extractOcrMutation.mutateAsync(file);
+                          if (extracted.customer_name) setCustomerName(extracted.customer_name);
+                          if (extracted.customer_phone) {
+                            setCustomerPhone(extracted.customer_phone);
                           }
-                        }}
-                      />
-                    </label>
+                          if (extracted.rc_number) setRcNumber(extracted.rc_number);
+                          if (extracted.bs_norm) setBsNorm(extracted.bs_norm);
+                          if (extracted.vehicle_type) setVehicleType(extracted.vehicle_type);
+                          if (extracted.fuel_type) setFuelType(extracted.fuel_type);
+                          if (extracted.certificate_number) {
+                            setCertificateNumber(extracted.certificate_number);
+                          }
+                          if (extracted.test_fee !== null && extracted.test_fee !== undefined) {
+                            setIsFeeManuallyEdited(true);
+                            setTestFee(String(extracted.test_fee));
+                          } else {
+                            setIsFeeManuallyEdited(false);
+                          }
+                          if (extracted.valid_until) setValidUntil(extracted.valid_until);
+                          if (extracted.status) setStatus(extracted.status);
+                          if (
+                            extracted.fuel_type ||
+                            extracted.certificate_number ||
+                            extracted.valid_until ||
+                            extracted.test_fee !== null
+                          ) {
+                            setShowExtraFields(true);
+                          }
+                          setEntryMode("manual");
+                          toast.success("Certificate scanned! Review fields and save.");
+                        } catch {
+                          // Error toast handled by useExtractPucOcr
+                        }
+                      };
+
+                      return (
+                        <label
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (!extractOcrMutation.isPending) setIsDraggingOcr(true);
+                          }}
+                          onDragLeave={() => setIsDraggingOcr(false)}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setIsDraggingOcr(false);
+                            if (extractOcrMutation.isPending) return;
+                            const file = e.dataTransfer.files?.[0];
+                            if (file) void handleOcrFile(file);
+                          }}
+                          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
+                            isDraggingOcr
+                              ? "border-[#104D45] bg-[#EAF9D6]/40"
+                              : "border-[#D1D5DB] bg-[#F9FAFB] hover:border-[#104D45]"
+                          }`}
+                        >
+                          <Upload className="mb-2 h-7 w-7 text-[#104D45]" />
+                          <span className="text-sm font-semibold text-[#111827]">
+                            {extractOcrMutation.isPending
+                              ? "Scanning certificate with local OCR..."
+                              : selectedFileName
+                                ? selectedFileName
+                                : "Drag & drop or choose PUC certificate image or PDF"}
+                          </span>
+                          <span className="mt-1 text-xs text-[#6B7280]">
+                            {extractOcrMutation.isPending
+                              ? "Extracting RC number, BS norm, vehicle type and validity"
+                              : "Local OCR will automatically populate the entry fields"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*,.pdf"
+                            disabled={extractOcrMutation.isPending}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) void handleOcrFile(file);
+                            }}
+                          />
+                        </label>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={() => setEntryMode("manual")}

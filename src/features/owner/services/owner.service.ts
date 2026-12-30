@@ -50,13 +50,15 @@ import type { SuccessResponse } from "@/types/api";
 
 export const ownerService = {
   async getOverview(
-    params?: { centreId?: string; period?: string },
+    params?: { centreId?: string; period?: string; dateFrom?: string; dateTo?: string },
     signal?: AbortSignal
   ): Promise<OwnerOverviewResponse> {
     const res = await apiClient.get<SuccessResponse<OwnerOverviewResponse>>("/owner/overview", {
       params: {
         ...(params?.centreId && params.centreId !== "all" ? { centre_id: params.centreId } : {}),
         ...(params?.period ? { period: params.period } : {}),
+        ...(params?.period === "custom" && params?.dateFrom ? { date_from: params.dateFrom } : {}),
+        ...(params?.period === "custom" && params?.dateTo ? { date_to: params.dateTo } : {}),
       },
       signal,
     });
@@ -295,11 +297,15 @@ export const ownerService = {
 
   async updateRenewalFollowup(
     recordId: string,
-    followupStatus: RenewalFollowupStatus
+    payload: {
+      followup_status?: RenewalFollowupStatus;
+      notes?: string | null;
+      next_followup_at?: string | null;
+    }
   ): Promise<RenewalItem> {
     const res = await apiClient.patch<SuccessResponse<RenewalItem>>(
       `/owner/renewals/${recordId}/followup`,
-      { followup_status: followupStatus }
+      payload
     );
     return res.data.data;
   },
@@ -490,6 +496,18 @@ export const ownerService = {
         headers: { "Content-Type": undefined },
         timeout: 60_000,
       }
+    );
+    return res.data.data;
+  },
+
+  async bulkAssignInsuranceRenewals(payload: {
+    policy_ids: string[];
+    assigned_to?: string;
+    staff_names?: string[];
+  }): Promise<{ assigned_count: number }> {
+    const res = await apiClient.post<SuccessResponse<{ assigned_count: number }>>(
+      "/owner/insurance/renewals/bulk-assign",
+      payload
     );
     return res.data.data;
   },

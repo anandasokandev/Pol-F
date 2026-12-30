@@ -62,7 +62,7 @@ import type {
   PucRecordResponse,
   PucRecordStatus,
 } from "@/features/owner/types/owner.types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, normalizeRcNumber } from "@/lib/utils";
 
 const DATE_RANGE_OPTIONS = [
   { id: "all", label: "Date range" },
@@ -190,6 +190,7 @@ export function PucRecordsView() {
   }, [settingsQuery.data, centreId, vehicleType, fuelType, bsNorm, isFeeManuallyEdited]);
   const [modalEntryMode, setModalEntryMode] = React.useState<"manual" | "upload">("manual");
   const [selectedFileName, setSelectedFileName] = React.useState<string | null>(null);
+  const [isDraggingOcr, setIsDraggingOcr] = React.useState(false);
 
   React.useEffect(() => {
     if (phoneLookup.data?.found && phoneLookup.data.customer_name && !customerName.trim()) {
@@ -718,56 +719,81 @@ export function PucRecordsView() {
 
           {modalEntryMode === "upload" ? (
             <div className="space-y-4">
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-4 py-8 text-center transition-colors hover:border-[#104D45]">
-                <Upload className="mb-2 h-7 w-7 text-[#104D45]" />
-                <span className="text-sm font-semibold text-[#111827]">
-                  {extractOcrMutation.isPending
-                    ? "Scanning certificate with local OCR..."
-                    : selectedFileName
-                      ? selectedFileName
-                      : "Choose PUC certificate image or PDF"}
-                </span>
-                <span className="mt-1 text-xs text-[#6B7280]">
-                  {extractOcrMutation.isPending
-                    ? "Extracting RC number, BS norm, vehicle type and validity"
-                    : "Local OCR will automatically populate the entry fields"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*,.pdf"
-                  disabled={extractOcrMutation.isPending}
-                  className="sr-only"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setSelectedFileName(file.name);
-                    try {
-                      const extracted = await extractOcrMutation.mutateAsync(file);
-                      if (extracted.customer_name) setCustomerName(extracted.customer_name);
-                      if (extracted.customer_phone) setCustomerPhone(extracted.customer_phone);
-                      if (extracted.rc_number) setRcNumber(extracted.rc_number);
-                      if (extracted.bs_norm) setBsNorm(extracted.bs_norm);
-                      if (extracted.vehicle_type) setVehicleType(extracted.vehicle_type);
-                      if (extracted.fuel_type) setFuelType(extracted.fuel_type);
-                      if (extracted.certificate_number) {
-                        setCertificateNumber(extracted.certificate_number);
-                      }
-                      if (extracted.test_fee !== null && extracted.test_fee !== undefined) {
-                        setIsFeeManuallyEdited(true);
-                        setTestFee(String(extracted.test_fee));
-                      } else {
-                        setIsFeeManuallyEdited(false);
-                      }
-                      if (extracted.valid_until) setValidUntil(extracted.valid_until);
-                      if (extracted.status) setStatus(extracted.status);
-                      setModalEntryMode("manual");
-                      toast.success("Certificate scanned! Review fields and save.");
-                    } catch {
-                      // Error toast handled by useExtractPucOcr
+              {(() => {
+                const handleOcrFile = async (file: File) => {
+                  setSelectedFileName(file.name);
+                  try {
+                    const extracted = await extractOcrMutation.mutateAsync(file);
+                    if (extracted.customer_name) setCustomerName(extracted.customer_name);
+                    if (extracted.customer_phone) setCustomerPhone(extracted.customer_phone);
+                    if (extracted.rc_number) setRcNumber(extracted.rc_number);
+                    if (extracted.bs_norm) setBsNorm(extracted.bs_norm);
+                    if (extracted.vehicle_type) setVehicleType(extracted.vehicle_type);
+                    if (extracted.fuel_type) setFuelType(extracted.fuel_type);
+                    if (extracted.certificate_number) {
+                      setCertificateNumber(extracted.certificate_number);
                     }
-                  }}
-                />
-              </label>
+                    if (extracted.test_fee !== null && extracted.test_fee !== undefined) {
+                      setIsFeeManuallyEdited(true);
+                      setTestFee(String(extracted.test_fee));
+                    } else {
+                      setIsFeeManuallyEdited(false);
+                    }
+                    if (extracted.valid_until) setValidUntil(extracted.valid_until);
+                    if (extracted.status) setStatus(extracted.status);
+                    setModalEntryMode("manual");
+                    toast.success("Certificate scanned! Review fields and save.");
+                  } catch {
+                    // Error toast handled by useExtractPucOcr
+                  }
+                };
+
+                return (
+                  <label
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (!extractOcrMutation.isPending) setIsDraggingOcr(true);
+                    }}
+                    onDragLeave={() => setIsDraggingOcr(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDraggingOcr(false);
+                      if (extractOcrMutation.isPending) return;
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) void handleOcrFile(file);
+                    }}
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
+                      isDraggingOcr
+                        ? "border-[#104D45] bg-[#EAF9D6]/40"
+                        : "border-[#D1D5DB] bg-[#F9FAFB] hover:border-[#104D45]"
+                    }`}
+                  >
+                    <Upload className="mb-2 h-7 w-7 text-[#104D45]" />
+                    <span className="text-sm font-semibold text-[#111827]">
+                      {extractOcrMutation.isPending
+                        ? "Scanning certificate with local OCR..."
+                        : selectedFileName
+                          ? selectedFileName
+                          : "Drag & drop or choose PUC certificate image or PDF"}
+                    </span>
+                    <span className="mt-1 text-xs text-[#6B7280]">
+                      {extractOcrMutation.isPending
+                        ? "Extracting RC number, BS norm, vehicle type and validity"
+                        : "Local OCR will automatically populate the entry fields"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      disabled={extractOcrMutation.isPending}
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleOcrFile(file);
+                      }}
+                    />
+                  </label>
+                );
+              })()}
               <DialogFooter>
                 <button
                   type="button"
@@ -852,8 +878,8 @@ export function PucRecordsView() {
                     id="modal-puc-rc"
                     type="text"
                     value={rcNumber}
-                    onChange={(e) => setRcNumber(e.target.value.toUpperCase())}
-                    placeholder="KL 07 AB 1234"
+                    onChange={(e) => setRcNumber(normalizeRcNumber(e.target.value))}
+                    placeholder="KL07AB1234"
                     className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm text-[#111827] uppercase outline-none focus:border-[#104D45] focus:bg-white"
                   />
                 </div>

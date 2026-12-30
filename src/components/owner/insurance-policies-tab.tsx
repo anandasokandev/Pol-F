@@ -48,7 +48,7 @@ import type {
   InsurancePolicy,
   OwnerCentreOption,
 } from "@/features/owner/types/owner.types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, normalizeRcNumber } from "@/lib/utils";
 
 function PolicyStatusPill({ status }: { status: string }) {
   if (status === "Active") {
@@ -176,9 +176,11 @@ export function InsurancePoliciesTab({
         return false;
       }
       if (q) {
+        const compactQ = normalizeRcNumber(q);
         const hay =
           `${p.rc_number} ${p.policy_number ?? ""} ${p.customer_name} ${p.insurer}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const rcHit = compactQ ? normalizeRcNumber(p.rc_number).includes(compactQ) : false;
+        if (!hay.includes(q) && !rcHit) return false;
       }
       return true;
     });

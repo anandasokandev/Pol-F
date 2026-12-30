@@ -195,6 +195,32 @@ export const superAdminService = {
     return res.data.data;
   },
 
+  async extendSubscription(id: string, days: number): Promise<SubscriptionDetail> {
+    const res = await apiClient.post<SuccessResponse<SubscriptionDetail>>(
+      `/superadmin/subscriptions/${id}/extend`,
+      { days }
+    );
+    return res.data.data;
+  },
+
+  async changeSubscriptionPlan(
+    id: string,
+    payload: {
+      plan_id: string;
+      billing_cycle?: "Monthly" | "Yearly";
+      purchased_centres?: number;
+      payment_amount?: number;
+      payment_reference?: string;
+      refund_difference?: boolean;
+    }
+  ): Promise<SubscriptionDetail> {
+    const res = await apiClient.post<SuccessResponse<SubscriptionDetail>>(
+      `/superadmin/subscriptions/${id}/change-plan`,
+      payload
+    );
+    return res.data.data;
+  },
+
   async listPlans(
     params: { search?: string; status?: string; billing_cycle?: string },
     signal?: AbortSignal

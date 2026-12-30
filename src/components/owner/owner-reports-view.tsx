@@ -68,6 +68,8 @@ export function OwnerReportsView() {
       router.replace("/superadmin");
     } else if (!isSessionLoading && !user) {
       router.replace("/login");
+    } else if (!isSessionLoading && user?.desk_role === "Operator") {
+      router.replace("/desk");
     }
   }, [isSessionLoading, user, router]);
 
@@ -103,6 +105,10 @@ export function OwnerReportsView() {
   const todayRenewalsDue = todayRenewalsQuery.data?.total ?? 0;
 
   const centres = React.useMemo(() => reports?.centres ?? [], [reports?.centres]);
+
+  if (!isSessionLoading && user?.desk_role === "Operator") {
+    return null;
+  }
   const activeCentre = centres.find((c) => c.id === selectedCentreId);
   const dateRangeLabel =
     DATE_RANGE_OPTIONS.find((opt) => opt.id === dateRange)?.label ?? "Last 6 months";

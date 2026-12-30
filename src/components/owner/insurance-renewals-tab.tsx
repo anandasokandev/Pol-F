@@ -18,26 +18,44 @@ import {
   MapPin,
   Maximize2,
   MessageCircle,
+  MessageSquarePlus,
   Phone,
   RefreshCw,
   Search,
   User,
+  Users,
   XCircle,
 } from "lucide-react";
 import * as React from "react";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useSession } from "@/features/auth/hooks/use-auth";
+import {
+  useAddEnquiryActivity,
+  useBulkAssignInsuranceRenewals,
+  useCreateInsuranceEnquiry,
+  useUpdateInsuranceEnquiryStatus,
+} from "@/features/owner/hooks/use-owner";
 import type {
   InsuranceEnquiry,
+  InsuranceEnquiryStatus,
   InsurancePolicy,
   OwnerCentreOption,
 } from "@/features/owner/types/owner.types";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, normalizeRcNumber } from "@/lib/utils";
 
 type RenewalBucket = "Due Today" | "Next 7 Days" | "Next 30 Days" | "Expired" | "Renewed";
 
@@ -173,6 +191,14 @@ export function InsuranceRenewalsTab({
   onViewPolicy,
   onExportCsv,
 }: InsuranceRenewalsTabProps) {
+  const { data: user } = useSession();
+  const isManagerOrOwner = user?.desk_role !== "Operator";
+
+  const bulkAssignMutation = useBulkAssignInsuranceRenewals();
+  const addActivityMutation = useAddEnquiryActivity();
+  const updateEnquiryStatusMutation = useUpdateInsuranceEnquiryStatus();
+  const createEnquiryMutation = useCreateInsuranceEnquiry();
+
   const [activeBucket, setActiveBucket] = React.useState<RenewalBucket>("Next 30 Days");
   const [search, setSearch] = React.useState("");
   const [coverageFilter, setCoverageFilter] = React.useState("All Coverage");
@@ -181,9 +207,24 @@ export function InsuranceRenewalsTab({
   const [dateSort, setDateSort] = React.useState<"asc" | "desc">("asc");
   const [overdueOnly, setOverdueOnly] = React.useState(false);
   const [unassignedOnly, setUnassignedOnly] = React.useState(false);
+  const [myAssignedOnly, setMyAssignedOnly] = React.useState(user?.desk_role === "Operator");
   const [page, setPage] = React.useState(1);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const pageSize = 7;
+
+  // Bulk assign state
+  const [selectedPolicyIds, setSelectedPolicyIds] = React.useState<string[]>([]);
+  const [bulkAssignTarget, setBulkAssignTarget] = React.useState<string>(staffNames[0] ?? "");
+  const [autoSplitOpen, setAutoSplitOpen] = React.useState(false);
+  const [splitStaffSelection, setSplitStaffSelection] = React.useState<string[]>(staffNames);
+  const [showTeamScorecard, setShowTeamScorecard] = React.useState(false);
+
+  // Log Call / Outcome modal state
+  const [logRow, setLogRow] = React.useState<RenewalRow | null>(null);
+  const [logKind, setLogKind] = React.useState<"call" | "whatsapp" | "note">("call");
+  const [logOutcome, setLogOutcome] = React.useState<InsuranceEnquiryStatus>("Contacted");
+  const [logFollowupDate, setLogFollowupDate] = React.useState("");
+  const [logMessage, setLogMessage] = React.useState("");
 
   const activeCentre = centres.find((c) => c.id === selectedCentreId);
 
@@ -284,13 +325,44 @@ export function InsuranceRenewalsTab({
     [renewalRows, selectedCentreId]
   );
 
+  const teamScorecard = React.useMemo(() => {
+    const todayPrefix = new Date().toISOString().slice(0, 10);
+    return staffNames.map((name) => {
+      const assignedRenewals = renewalRows.filter((r) => r.assignedStaff === name);
+      const assignedEnqs = enquiries.filter((e) => e.assigned_to === name);
+      const callsToday = assignedEnqs.reduce(
+        (acc, e) =>
+          acc +
+          e.activities.filter(
+            (a) =>
+              (a.kind === "call" || a.kind === "whatsapp") &&
+              a.created_at.slice(0, 10) === todayPrefix
+          ).length,
+        0
+      );
+      const totalCalls = assignedEnqs.reduce(
+        (acc, e) =>
+          acc + e.activities.filter((a) => a.kind === "call" || a.kind === "whatsapp").length,
+        0
+      );
+      const overdue = assignedRenewals.filter((r) => r.isOverdue).length;
+      const converted = assignedEnqs.filter((e) => e.status === "Converted").length;
+      return {
+        name,
+        assignedCount: assignedRenewals.length,
+        callsToday,
+        totalCalls,
+        overdue,
+        converted,
+      };
+    });
+  }, [staffNames, renewalRows, enquiries]);
+
   const filteredRows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     return renewalRows
       .filter((r) => {
         if (selectedCentreId !== "all" && r.policy.centre_id !== selectedCentreId) return false;
-
-        // Bucket filter
         if (activeBucket === "Renewed") {
           if (!r.isRenewed) return false;
         } else if (activeBucket === "Expired") {
@@ -319,11 +391,16 @@ export function InsuranceRenewalsTab({
 
         if (overdueOnly && !r.isOverdue) return false;
         if (unassignedOnly && r.assignedStaff) return false;
+        if (myAssignedOnly && user?.name && r.assignedStaff !== user.name) return false;
 
         if (q) {
+          const compactQ = normalizeRcNumber(q);
           const hay =
             `${r.policy.rc_number} ${r.policy.customer_name} ${r.policy.customer_phone} ${r.policy.insurer}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+          const rcHit = compactQ
+            ? normalizeRcNumber(r.policy.rc_number).includes(compactQ)
+            : false;
+          if (!hay.includes(q) && !rcHit) return false;
         }
         return true;
       })
@@ -341,6 +418,8 @@ export function InsuranceRenewalsTab({
     statusFilter,
     overdueOnly,
     unassignedOnly,
+    myAssignedOnly,
+    user?.name,
     search,
     dateSort,
   ]);
@@ -566,15 +645,29 @@ export function InsuranceRenewalsTab({
           <span>Overdue follow-ups only</span>
         </label>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
-          <input
-            type="checkbox"
-            checked={unassignedOnly}
-            onChange={(e) => setUnassignedOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-[#D1D5DB] text-[#104D45] focus:ring-[#104D45]"
-          />
-          <span>Unassigned only</span>
-        </label>
+        {isManagerOrOwner ? (
+          <>
+            <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={unassignedOnly}
+                onChange={(e) => setUnassignedOnly(e.target.checked)}
+                className="h-4 w-4 rounded border-[#D1D5DB] text-[#104D45] focus:ring-[#104D45]"
+              />
+              <span>Unassigned only</span>
+            </label>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={myAssignedOnly}
+                onChange={(e) => setMyAssignedOnly(e.target.checked)}
+                className="h-4 w-4 rounded border-[#D1D5DB] text-[#104D45] focus:ring-[#104D45]"
+              />
+              <span>My assigned only</span>
+            </label>
+          </>
+        ) : null}
 
         <span className="h-4 w-px bg-[#E5E7EB]" />
 
@@ -585,14 +678,144 @@ export function InsuranceRenewalsTab({
         >
           <span>{overdueFollowupsCount} overdue follow-ups</span>
         </button>
+
+        {isManagerOrOwner && staffNames.length > 0 ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowTeamScorecard((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+            >
+              <Users className="h-3.5 w-3.5 text-[#104D45]" />
+              <span>{showTeamScorecard ? "Hide Team Scorecard" : "Team Scorecard"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSplitStaffSelection(staffNames);
+                setAutoSplitOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF9D6] px-3 py-1 text-xs font-semibold text-[#104D45] hover:bg-[#DCF7C5]"
+            >
+              <span>Auto-Split Unassigned</span>
+            </button>
+          </>
+        ) : null}
       </div>
+
+      {/* Owner Team Activity Scorecard */}
+      {isManagerOrOwner && showTeamScorecard && teamScorecard.length > 0 ? (
+        <div className="mb-4 overflow-x-auto rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+          <div className="mb-2 text-xs font-semibold tracking-wider text-[#4B5563] uppercase">
+            Staff Renewal Activity Scorecard (Click staff to filter)
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="text-[#6B7280]">
+                <th className="py-1.5 pr-4 font-semibold">Staff</th>
+                <th className="px-3 py-1.5 font-semibold">Assigned</th>
+                <th className="px-3 py-1.5 font-semibold">Calls/WA Today</th>
+                <th className="px-3 py-1.5 font-semibold">Total Calls/WA</th>
+                <th className="px-3 py-1.5 font-semibold">Overdue</th>
+                <th className="px-3 py-1.5 font-semibold">Converted</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5E7EB]">
+              {teamScorecard.map((s) => (
+                <tr
+                  key={s.name}
+                  onClick={() => setStaffFilter(staffFilter === s.name ? "All Staff" : s.name)}
+                  className="cursor-pointer hover:bg-white"
+                >
+                  <td className="py-2 pr-4 font-semibold text-[#104D45]">{s.name}</td>
+                  <td className="px-3 py-2 font-medium text-[#111827]">{s.assignedCount}</td>
+                  <td className="px-3 py-2 font-semibold text-[#166534]">{s.callsToday}</td>
+                  <td className="px-3 py-2 text-[#374151]">{s.totalCalls}</td>
+                  <td className="px-3 py-2 font-semibold text-[#B45309]">{s.overdue}</td>
+                  <td className="px-3 py-2 font-semibold text-[#111827]">{s.converted}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {/* Bulk Assign Action Bar */}
+      {isManagerOrOwner && selectedPolicyIds.length > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#104D45]/30 bg-[#EAF9D6]/50 px-4 py-2.5 text-xs">
+          <div className="font-semibold text-[#104D45]">
+            {selectedPolicyIds.length} renewal(s) selected
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={bulkAssignTarget}
+              onChange={(e) => setBulkAssignTarget(e.target.value)}
+              className="h-8 rounded-lg border border-[#D1D5DB] bg-white px-2.5 text-xs font-medium text-[#111827]"
+            >
+              {staffNames.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={bulkAssignMutation.isPending || !bulkAssignTarget}
+              onClick={async () => {
+                await bulkAssignMutation.mutateAsync({
+                  policy_ids: selectedPolicyIds,
+                  assigned_to: bulkAssignTarget,
+                });
+                setSelectedPolicyIds([]);
+              }}
+              className="h-8 rounded-lg bg-[#104D45] px-3 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              {bulkAssignMutation.isPending ? "Assigning..." : "Assign Selected"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedPolicyIds([])}
+              className="h-8 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#374151]"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] text-left text-sm">
           <thead>
             <tr className="rounded-xl bg-[#F3F4F6] text-xs font-semibold text-[#111827]">
-              <th className="rounded-l-xl px-4 py-3">Vehicle / Customer</th>
+              {isManagerOrOwner ? (
+                <th className="rounded-l-xl px-3 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all visible renewals"
+                    checked={
+                      pagedRows.length > 0 &&
+                      pagedRows.every((r) => selectedPolicyIds.includes(r.policy.id))
+                    }
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedPolicyIds(
+                          Array.from(
+                            new Set([...selectedPolicyIds, ...pagedRows.map((r) => r.policy.id)])
+                          )
+                        );
+                      } else {
+                        const pageSet = new Set(pagedRows.map((r) => r.policy.id));
+                        setSelectedPolicyIds(selectedPolicyIds.filter((id) => !pageSet.has(id)));
+                      }
+                    }}
+                    className="h-4 w-4 rounded border-[#D1D5DB]"
+                  />
+                </th>
+              ) : null}
+              <th className={isManagerOrOwner ? "px-4 py-3" : "rounded-l-xl px-4 py-3"}>
+                Vehicle / Customer
+              </th>
               <th className="px-4 py-3">Centre</th>
               <th className="px-4 py-3">Coverage</th>
               <th className="px-4 py-3">Expiry Date</th>
@@ -622,6 +845,23 @@ export function InsuranceRenewalsTab({
 
                 return (
                   <tr key={policy.id} className="hover:bg-[#F9FAFB]/80">
+                    {isManagerOrOwner ? (
+                      <td className="px-3 py-3.5">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${policy.rc_number}`}
+                          checked={selectedPolicyIds.includes(policy.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedPolicyIds((prev) => [...prev, policy.id]);
+                            } else {
+                              setSelectedPolicyIds((prev) => prev.filter((id) => id !== policy.id));
+                            }
+                          }}
+                          className="h-4 w-4 rounded border-[#D1D5DB]"
+                        />
+                      </td>
+                    ) : null}
                     {/* Vehicle / Customer */}
                     <td className="px-4 py-3.5">
                       <div className="flex items-start gap-2.5">
@@ -715,10 +955,51 @@ export function InsuranceRenewalsTab({
                         >
                           <Phone className="h-3.5 w-3.5" />
                         </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLogRow(row);
+                            setLogKind("call");
+                            setLogOutcome(
+                              linkedEnquiry?.status &&
+                                linkedEnquiry.status !== "Converted" &&
+                                linkedEnquiry.status !== "Closed"
+                                ? linkedEnquiry.status
+                                : "Contacted"
+                            );
+                            setLogFollowupDate(
+                              linkedEnquiry?.followup_at
+                                ? linkedEnquiry.followup_at.slice(0, 10)
+                                : new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+                                    .toISOString()
+                                    .slice(0, 10)
+                            );
+                            setLogMessage("");
+                          }}
+                          title="Log call / follow-up outcome"
+                          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#104D45] px-2.5 text-xs font-semibold text-white hover:bg-[#0D4039]"
+                        >
+                          <MessageSquarePlus className="h-3.5 w-3.5" />
+                          <span>Log Call</span>
+                        </button>
                         <a
-                          href={`https://wa.me/${cleanPhone}`}
+                          href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                            `Hi ${policy.customer_name}, your ${policy.policy_type} insurance for ${policy.rc_number} (${policy.insurer}) expires on ${formatDate(policy.expiry_date)}. Please contact ${policy.centre_name} for renewal.`
+                          )}`}
                           target="_blank"
                           rel="noreferrer"
+                          onClick={() => {
+                            if (linkedEnquiry) {
+                              addActivityMutation.mutate({
+                                enquiryId: linkedEnquiry.id,
+                                payload: {
+                                  kind: "whatsapp",
+                                  message: `Sent insurance renewal reminder on WhatsApp for ${policy.rc_number}`,
+                                  actor: user?.name,
+                                },
+                              });
+                            }
+                          }}
                           title="WhatsApp customer"
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534] hover:bg-[#D5F5BA]"
                         >
@@ -807,6 +1088,215 @@ export function InsuranceRenewalsTab({
           </button>
         </div>
       </div>
+
+      {/* Auto-Split Unassigned Renewals Modal */}
+      <Dialog open={autoSplitOpen} onOpenChange={setAutoSplitOpen}>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Auto-Split Unassigned Renewals</DialogTitle>
+            <DialogDescription>
+              Evenly distribute all unassigned renewals in this view across the selected staff
+              members.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const unassignedIds = filteredRows
+                .filter((r) => !r.assignedStaff)
+                .map((r) => r.policy.id);
+              if (unassignedIds.length === 0 || splitStaffSelection.length === 0) return;
+              await bulkAssignMutation.mutateAsync({
+                policy_ids: unassignedIds,
+                staff_names: splitStaffSelection,
+              });
+              setAutoSplitOpen(false);
+            }}
+            className="space-y-4"
+          >
+            <div className="rounded-xl bg-[#F9FAFB] p-3 text-xs text-[#374151]">
+              Unassigned renewals in current bucket:{" "}
+              <strong>{filteredRows.filter((r) => !r.assignedStaff).length}</strong>
+            </div>
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-[#374151]">Select Staff Members</div>
+              {staffNames.map((name) => (
+                <label key={name} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={splitStaffSelection.includes(name)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSplitStaffSelection((prev) => [...prev, name]);
+                      } else {
+                        setSplitStaffSelection((prev) => prev.filter((n) => n !== name));
+                      }
+                    }}
+                    className="h-4 w-4 rounded"
+                  />
+                  <span>{name}</span>
+                </label>
+              ))}
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setAutoSplitOpen(false)}
+                className="h-10 rounded-lg border px-4 text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  bulkAssignMutation.isPending ||
+                  splitStaffSelection.length === 0 ||
+                  filteredRows.filter((r) => !r.assignedStaff).length === 0
+                }
+                className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {bulkAssignMutation.isPending ? "Distributing..." : "Distribute Evenly"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Log Call / Follow-up Outcome Modal */}
+      <Dialog open={Boolean(logRow)} onOpenChange={(open) => !open && setLogRow(null)}>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Log Call &amp; Follow-up Outcome</DialogTitle>
+            <DialogDescription>
+              {logRow?.policy.customer_name} · {logRow?.policy.rc_number} ({logRow?.policy.insurer})
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!logRow || !logMessage.trim()) return;
+              if (logRow.linkedEnquiry) {
+                await addActivityMutation.mutateAsync({
+                  enquiryId: logRow.linkedEnquiry.id,
+                  payload: {
+                    kind: logKind,
+                    message: logMessage.trim(),
+                    actor: user?.name,
+                  },
+                });
+                await updateEnquiryStatusMutation.mutateAsync({
+                  enquiryId: logRow.linkedEnquiry.id,
+                  status: logOutcome,
+                  followup_at: logFollowupDate ? `${logFollowupDate}T10:00:00Z` : undefined,
+                  remark: logMessage.trim(),
+                });
+              } else {
+                const created = await createEnquiryMutation.mutateAsync({
+                  centre_id: logRow.policy.centre_id,
+                  customer_name: logRow.policy.customer_name,
+                  customer_phone: logRow.policy.customer_phone,
+                  rc_number: logRow.policy.rc_number,
+                  enquiry_type: "Renewal",
+                  source: "Policy Renewal",
+                  assigned_to: user?.name,
+                  followup_at: logFollowupDate ? `${logFollowupDate}T10:00:00Z` : undefined,
+                  notes: logMessage.trim(),
+                });
+                await addActivityMutation.mutateAsync({
+                  enquiryId: created.id,
+                  payload: {
+                    kind: logKind,
+                    message: logMessage.trim(),
+                    actor: user?.name,
+                  },
+                });
+                if (logOutcome !== "New") {
+                  await updateEnquiryStatusMutation.mutateAsync({
+                    enquiryId: created.id,
+                    status: logOutcome,
+                  });
+                }
+              }
+              setLogRow(null);
+            }}
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Activity Type
+                </label>
+                <select
+                  value={logKind}
+                  onChange={(e) => setLogKind(e.target.value as "call" | "whatsapp" | "note")}
+                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                >
+                  <option value="call">Phone Call</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="note">Note</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">Outcome</label>
+                <select
+                  value={logOutcome}
+                  onChange={(e) => setLogOutcome(e.target.value as InsuranceEnquiryStatus)}
+                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                >
+                  <option value="Contacted">Contacted</option>
+                  <option value="Quote Shared">Quote Shared</option>
+                  <option value="Follow-up">Follow-up Scheduled</option>
+                  <option value="Lost">Not Interested / Lost</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Next Follow-up Date
+              </label>
+              <input
+                type="date"
+                value={logFollowupDate}
+                onChange={(e) => setLogFollowupDate(e.target.value)}
+                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Call Summary / Remarks
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={logMessage}
+                onChange={(e) => setLogMessage(e.target.value)}
+                placeholder="e.g. Customer asked for Bajaj quote, call back tomorrow at 11 AM"
+                className="border-input w-full rounded-lg border p-3 text-sm"
+              />
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setLogRow(null)}
+                className="h-10 rounded-lg border px-4 text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  addActivityMutation.isPending ||
+                  updateEnquiryStatusMutation.isPending ||
+                  createEnquiryMutation.isPending
+                }
+                className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+              >
+                Save Activity
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
