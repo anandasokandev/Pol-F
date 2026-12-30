@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight,
   Building2,
   Calendar,
   ChevronDown,
@@ -183,32 +184,34 @@ export function OwnerReportsView() {
         <OwnerHeader activeTab="reports" />
 
         {/* Page Title & Export Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">Reports</h1>
+        <div className="flex items-center justify-between gap-2 pt-1 sm:gap-4">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+            Reports
+          </h1>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-2.5 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Download className="h-4 w-4 text-[#4B5563]" />
+              <Download className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
               <span>Export PDF</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-2.5 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Download className="h-4 w-4 text-[#4B5563]" />
+              <Download className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
               <span>Export CSV</span>
             </button>
           </div>
         </div>
 
         {/* Sub-Tabs Row */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-[#EAECEF]/70 p-1 sm:w-fit">
+        <div className="flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl bg-[#EAECEF]/70 p-1 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:w-fit sm:gap-1.5 sm:rounded-full [&::-webkit-scrollbar]:hidden">
           {SUB_TABS.map((tab) => {
             const isActive = tab === subTab;
             return (
@@ -218,8 +221,8 @@ export function OwnerReportsView() {
                 onClick={() => setSubTab(tab)}
                 className={
                   isActive
-                    ? "rounded-full bg-[#104D45] px-5 py-2 text-sm font-semibold text-white shadow-2xs transition-colors"
-                    : "rounded-full px-5 py-2 text-sm font-medium text-[#374151] transition-colors hover:text-[#111827]"
+                    ? "shrink-0 rounded-full bg-[#104D45] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors sm:px-5 sm:py-2 sm:text-sm"
+                    : "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#374151] transition-colors hover:text-[#111827] sm:px-5 sm:py-2 sm:text-sm"
                 }
               >
                 {tab}
@@ -229,17 +232,17 @@ export function OwnerReportsView() {
         </div>
 
         {/* Filters Row */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
           {/* All Centres */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] hover:bg-[#DCF7C5]"
+                className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] hover:bg-[#DCF7C5] sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Building2 className="h-4 w-4 text-[#104D45]" />
-                <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                <ChevronDown className="h-4 w-4 text-[#4B5563]" />
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45] sm:h-4 sm:w-4" />
+                <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                <ChevronDown className="h-3 w-3 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
@@ -259,11 +262,11 @@ export function OwnerReportsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Calendar className="h-4 w-4 text-[#4B5563]" />
-                <span>{dateRangeLabel}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
+                <span className="truncate">{dateRangeLabel}</span>
+                <ChevronDown className="h-3 w-3 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -280,10 +283,10 @@ export function OwnerReportsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>Group by: {groupBy}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <span className="truncate">{groupBy}</span>
+                <ChevronDown className="h-3 w-3 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -307,37 +310,47 @@ export function OwnerReportsView() {
         ) : (
           <>
             {/* Today's Daily Summary */}
-            <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
+            <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:rounded-3xl sm:p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-bold text-[#111827]">Today&apos;s Daily Summary</h2>
-                <span className="rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
+                <h2 className="text-sm font-bold text-[#111827] sm:text-base">
+                  Today&apos;s Daily Summary
+                </h2>
+                <span className="rounded-full bg-[#E5F9D4] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534] sm:px-3 sm:py-1 sm:text-xs">
                   {activeCentre ? activeCentre.name : "All Assigned Centres"} • Today
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
-                  <div className="text-xs font-medium text-[#6B7280]">Today&apos;s PUC Tests</div>
-                  <div className="mt-1 text-2xl font-bold text-[#111827]">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3 sm:p-3.5">
+                  <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">
+                    Today&apos;s PUC Tests
+                  </div>
+                  <div className="mt-1 text-lg font-bold text-[#111827] sm:text-2xl">
                     {todayRecordsQuery.isLoading ? "—" : todayTestsCount}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
-                  <div className="text-xs font-medium text-[#6B7280]">Passed / Failed</div>
-                  <div className="mt-1 text-lg font-bold text-[#111827]">
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3 sm:p-3.5">
+                  <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">
+                    Passed / Failed
+                  </div>
+                  <div className="mt-1 text-base font-bold text-[#111827] sm:text-lg">
                     <span className="text-[#166534]">{todayPassedCount}</span>
                     <span className="mx-1.5 text-[#9CA3AF]">/</span>
                     <span className="text-[#DC2626]">{todayFailedCount}</span>
                   </div>
                 </div>
-                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
-                  <div className="text-xs font-medium text-[#6B7280]">Today&apos;s Collections</div>
-                  <div className="mt-1 text-2xl font-bold text-[#111827]">
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3 sm:p-3.5">
+                  <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">
+                    Today&apos;s Collections
+                  </div>
+                  <div className="mt-1 text-lg font-bold text-[#111827] sm:text-2xl">
                     ₹{todayCollections.toLocaleString("en-IN")}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3.5">
-                  <div className="text-xs font-medium text-[#6B7280]">Renewals Due Today</div>
-                  <div className="mt-1 text-2xl font-bold text-[#111827]">
+                <div className="rounded-2xl border border-[#E5E7EB]/70 bg-[#F9FAFB] p-3 sm:p-3.5">
+                  <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">
+                    Renewals Due Today
+                  </div>
+                  <div className="mt-1 text-lg font-bold text-[#111827] sm:text-2xl">
                     {todayRenewalsQuery.isLoading ? "—" : todayRenewalsDue}
                   </div>
                 </div>
@@ -345,71 +358,91 @@ export function OwnerReportsView() {
             </div>
 
             {/* 4 KPI Cards */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {/* PUC Tests */}
-              <div className="flex items-center gap-4 rounded-3xl border border-[#C6EFA4] bg-gradient-to-br from-[#EAF9D6] to-[#DCF6BC] p-5 shadow-xs">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#B3E57E] bg-white/70 text-[#104D45]">
-                  <FlaskConical className="h-6 w-6" />
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-[#374151]">PUC Tests</div>
-                  <div className="text-2xl font-bold text-[#111827]">
-                    {isLoading ? "—" : (reports?.puc_tests ?? 0).toLocaleString("en-IN")}
+            <div className="space-y-1.5">
+              <div className="relative">
+                <div className="grid snap-x snap-mandatory auto-cols-[minmax(175px,72%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+                  {/* PUC Tests */}
+                  <div className="flex min-w-0 snap-start items-center gap-3 rounded-2xl border border-[#C6EFA4] bg-gradient-to-br from-[#EAF9D6] to-[#DCF6BC] p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B3E57E] bg-white/70 text-[#104D45] sm:h-12 sm:w-12 sm:rounded-2xl">
+                      <FlaskConical className="h-4 w-4 sm:h-6 sm:w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#374151] sm:text-xs">
+                        PUC Tests
+                      </div>
+                      <div className="truncate text-lg font-bold text-[#111827] sm:text-2xl">
+                        {isLoading ? "—" : (reports?.puc_tests ?? 0).toLocaleString("en-IN")}
+                      </div>
+                      <div className="text-[11px] font-semibold text-[#166534] sm:text-xs">
+                        {isLoading ? "0%" : `${reports?.pass_rate_pct ?? 0}%`} passed
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-xs font-semibold text-[#166534]">
-                    {isLoading ? "0%" : `${reports?.pass_rate_pct ?? 0}%`} passed
-                  </div>
-                </div>
-              </div>
 
-              {/* Collections */}
-              <div className="flex items-center gap-4 rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#92400E]">
-                  <Wallet className="h-6 w-6" />
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-[#4B5563]">Collections</div>
-                  <div className="text-2xl font-bold text-[#111827]">
-                    {isLoading
-                      ? "—"
-                      : `₹${(reports?.collections_total ?? 0).toLocaleString("en-IN")}`}
+                  {/* Collections */}
+                  <div className="flex min-w-0 snap-start items-center gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#92400E] sm:h-12 sm:w-12 sm:rounded-2xl">
+                      <Wallet className="h-4 w-4 sm:h-6 sm:w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#4B5563] sm:text-xs">
+                        Collections
+                      </div>
+                      <div className="truncate text-lg font-bold text-[#111827] sm:text-2xl">
+                        {isLoading
+                          ? "—"
+                          : `₹${(reports?.collections_total ?? 0).toLocaleString("en-IN")}`}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Net Cash Surplus */}
-              <div className="flex items-center gap-4 rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E5F9D4] text-[#104D45]">
-                  <TrendingUp className="h-6 w-6" />
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-[#4B5563]">Net Cash Surplus</div>
-                  <div className="text-2xl font-bold text-[#111827]">
-                    {isLoading
-                      ? "—"
-                      : `₹${(reports?.net_cash_surplus ?? 0).toLocaleString("en-IN")}`}
+                  {/* Net Cash Surplus */}
+                  <div className="flex min-w-0 snap-start items-center gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F9D4] text-[#104D45] sm:h-12 sm:w-12 sm:rounded-2xl">
+                      <TrendingUp className="h-4 w-4 sm:h-6 sm:w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#4B5563] sm:text-xs">
+                        Net Cash Surplus
+                      </div>
+                      <div className="truncate text-lg font-bold text-[#111827] sm:text-2xl">
+                        {isLoading
+                          ? "—"
+                          : `₹${(reports?.net_cash_surplus ?? 0).toLocaleString("en-IN")}`}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Renewal Conversion */}
-              <div className="flex items-center gap-4 rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#92400E]">
-                  <RefreshCw className="h-6 w-6" />
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-[#4B5563]">Renewal Conversion</div>
-                  <div className="text-2xl font-bold text-[#111827]">
-                    {isLoading ? "—" : `${reports?.renewal_conversion_pct ?? 0}%`}
+                  {/* Renewal Conversion */}
+                  <div className="flex min-w-0 snap-start items-center gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#92400E] sm:h-12 sm:w-12 sm:rounded-2xl">
+                      <RefreshCw className="h-4 w-4 sm:h-6 sm:w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-[#4B5563] sm:text-xs">
+                        Renewal Conversion
+                      </div>
+                      <div className="truncate text-lg font-bold text-[#111827] sm:text-2xl">
+                        {isLoading ? "—" : `${reports?.renewal_conversion_pct ?? 0}%`}
+                      </div>
+                    </div>
                   </div>
                 </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#F5F7F9] to-transparent sm:hidden"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-1 pr-1 text-[11px] font-medium text-[#6B7280] sm:hidden">
+                <span>Swipe for more</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </div>
             </div>
 
             {/* Charts Row */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
               {/* Income & Expense */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7">
+              <div className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
                 <h2 className="mb-4 text-lg font-bold text-[#111827]">Income &amp; Expense</h2>
 
                 <div className="h-[250px] w-full">
@@ -477,7 +510,7 @@ export function OwnerReportsView() {
               </div>
 
               {/* Vehicle Category Donut */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-5">
+              <div className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-6 lg:col-span-5">
                 <h2 className="mb-4 text-lg font-bold text-[#111827]">Vehicle Category</h2>
 
                 {isLoading ? (

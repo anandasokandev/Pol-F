@@ -49,6 +49,7 @@ import type {
   OwnerCentreOption,
 } from "@/features/owner/types/owner.types";
 import { formatDate, normalizeRcNumber } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 function PolicyStatusPill({ status }: { status: string }) {
   if (status === "Active") {
@@ -304,9 +305,9 @@ export function InsurancePoliciesTab({
           </div>
 
           {/* Search & Filters Bar */}
-          <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3 shadow-xs">
-            <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-2.5 sm:p-3">
+            <div className="relative min-w-0 basis-full lg:min-w-[220px] lg:flex-1 lg:basis-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4" />
               <input
                 type="search"
                 value={search}
@@ -315,7 +316,7 @@ export function InsurancePoliciesTab({
                   setPage(1);
                 }}
                 placeholder="Search RC number or policy number"
-                className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-4 pl-10 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] outline-none focus:border-[#104D45] focus:bg-white sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
               />
             </div>
 
@@ -323,11 +324,11 @@ export function InsurancePoliciesTab({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-xs font-semibold text-[#111827]"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-2.5 text-xs font-semibold text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
-                  <Building2 className="h-3.5 w-3.5 text-[#104D45]" />
-                  <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45]" />
+                  <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -346,10 +347,10 @@ export function InsurancePoliciesTab({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-xs font-medium text-[#111827]"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-xs font-medium text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
-                  <span>{insurerFilter}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                  <span className="truncate">{insurerFilter}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -498,10 +499,10 @@ export function InsurancePoliciesTab({
                               <button
                                 type="button"
                                 onClick={() => handleSharePolicy(pol)}
-                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5E7EB]/40 hover:bg-[#E5F9D4]"
                                 title="Share via WhatsApp"
                               >
-                                <Share2 className="h-4 w-4" />
+                                <WhatsAppIcon className="h-4 w-4" />
                               </button>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -621,7 +622,7 @@ export function InsurancePoliciesTab({
             }}
             className="space-y-3"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">Insurer</label>
                 <input
@@ -644,7 +645,7 @@ export function InsurancePoliciesTab({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">Coverage</label>
                 <select
@@ -679,7 +680,7 @@ export function InsurancePoliciesTab({
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">OD Expiry</label>
                 <input

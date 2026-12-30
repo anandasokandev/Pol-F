@@ -446,7 +446,7 @@ export function OrganisationsView() {
           </div>
 
           {/* Status Summary Pills */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
             {statusTabs.map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
@@ -944,7 +944,7 @@ export function OrganisationsView() {
 
               {selectedPlanId ? (
                 <>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-medium text-[#374151]">
                         Billing Cycle
@@ -1024,7 +1024,7 @@ export function OrganisationsView() {
                   ) : null}
 
                   {!isTrialPlan && recordPaymentNow ? (
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-xs font-medium text-[#374151]">
                           Amount (₹)
@@ -1187,7 +1187,7 @@ export function OrganisationsView() {
                   );
 
                   return (
-                    <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#E5E7EB] pt-3 text-xs">
+                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 border-t border-[#E5E7EB] pt-3 text-xs">
                       <div>
                         <div className="text-[#6B7280]">Current Plan</div>
                         <div className="font-semibold text-[#111827]">
@@ -1227,7 +1227,7 @@ export function OrganisationsView() {
 
             {!(subOrg?.subscription_id && subOrg?.has_active_subscription) ? (
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-[#374151]">Plan</label>
                     <select
@@ -1331,7 +1331,7 @@ export function OrganisationsView() {
             ) : null}
 
             {!subIsTrial ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#374151]">
                     Payment Amount (₹)
@@ -1431,7 +1431,7 @@ export function OrganisationsView() {
           </DialogHeader>
           {viewOrg ? (
             <div className="space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F9FAFB] p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-xl bg-[#F9FAFB] p-4">
                 <div>
                   <div className="text-xs text-[#6B7280]">Code</div>
                   <div className="font-semibold text-[#111827]">{viewOrg.code}</div>

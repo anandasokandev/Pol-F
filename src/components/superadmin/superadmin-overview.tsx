@@ -345,7 +345,7 @@ export function SuperAdminOverview() {
                   No growth data recorded yet.
                 </div>
               ) : (
-                <div className="h-[230px] w-full">
+                <div className="h-[210px] w-full min-w-0 sm:h-[230px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
                       data={data?.growth_series ?? []}

@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import * as React from "react";
 import { toast } from "sonner";
 
 import {
@@ -83,9 +84,25 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
     return true;
   });
 
+  const navRef = React.useRef<HTMLElement | null>(null);
+  const activeItemRef = React.useRef<HTMLAnchorElement | null>(null);
+
+  React.useEffect(() => {
+    const nav = navRef.current;
+    const activeEl = activeItemRef.current;
+    if (!nav || !activeEl) return;
+    const targetLeft = activeEl.offsetLeft - nav.clientWidth / 2 + activeEl.offsetWidth / 2;
+    const left = Math.max(0, targetLeft);
+    if (typeof nav.scrollTo === "function") {
+      nav.scrollTo({ left, behavior: "smooth" });
+    } else {
+      nav.scrollLeft = left;
+    }
+  }, [activeTab, visibleNavItems.length]);
+
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <Link href="/desk" className="flex items-center gap-2.5">
+    <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+      <Link href="/desk" className="flex shrink-0 items-center gap-2.5">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF9D6]">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
             <path
@@ -103,8 +120,9 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
       </Link>
 
       <nav
+        ref={navRef}
         aria-label="Owner navigation"
-        className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-full border border-[#E5E7EB] bg-white p-1.5 shadow-xs lg:order-2 lg:w-auto"
+        className="relative order-3 flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-xs [-ms-overflow-style:none] [scrollbar-width:none] sm:rounded-full lg:order-2 lg:w-auto [&::-webkit-scrollbar]:hidden"
       >
         {visibleNavItems.map((item) => {
           const Icon = item.icon;
@@ -114,7 +132,12 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
             : "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]";
 
           return (
-            <Link key={item.id} href={item.href} className={cls}>
+            <Link
+              key={item.id}
+              ref={isActive ? activeItemRef : undefined}
+              href={item.href}
+              className={cls}
+            >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{item.label}</span>
             </Link>
@@ -122,7 +145,7 @@ export function OwnerHeader({ activeTab = "dashboard" }: { activeTab?: OwnerTab 
         })}
       </nav>
 
-      <div className="order-2 flex items-center gap-2.5 lg:order-3">
+      <div className="order-2 flex shrink-0 items-center gap-2 sm:gap-2.5 lg:order-3">
         <button
           type="button"
           aria-label="Search records"

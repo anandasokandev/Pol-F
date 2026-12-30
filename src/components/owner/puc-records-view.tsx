@@ -352,40 +352,42 @@ export function PucRecordsView() {
         <OwnerHeader activeTab="tests" />
 
         {/* Title & Top Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">PUC Records</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 sm:gap-4">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+            PUC Records
+          </h1>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Download className="h-4 w-4 text-[#4B5563]" />
+              <Download className="h-3.5 w-3.5 text-[#4B5563] sm:h-4 sm:w-4" />
               <span>Export</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsNewModalOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#104D45] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0D4039] sm:h-10 sm:gap-2 sm:px-5 sm:text-sm"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>New PUC Entry</span>
             </button>
           </div>
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs">
-          <div className="relative min-w-[240px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-3 sm:rounded-3xl sm:p-3.5">
+          <div className="relative min-w-0 basis-full lg:min-w-[240px] lg:flex-1 lg:basis-auto">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search RC number, name or phone"
-              className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-4 pl-10 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+              className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] outline-none focus:border-[#104D45] focus:bg-white sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
             />
           </div>
 
@@ -394,11 +396,11 @@ export function PucRecordsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#DCF7C5]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-2.5 text-xs font-medium text-[#111827] transition-colors hover:bg-[#DCF7C5] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Building2 className="h-4 w-4 text-[#104D45]" />
-                <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                <ChevronDown className="h-4 w-4 text-[#4B5563]" />
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45] sm:h-4 sm:w-4" />
+                <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -429,10 +431,10 @@ export function PucRecordsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>{statusFilter === "ALL" ? "All Status" : statusFilter}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <span className="truncate">{statusFilter === "ALL" ? "All Status" : statusFilter}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -468,11 +470,11 @@ export function PucRecordsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Calendar className="h-4 w-4 text-[#4B5563]" />
-                <span>{dateRangeLabel}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
+                <span className="truncate">{dateRangeLabel}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -511,9 +513,9 @@ export function PucRecordsView() {
                 void refetch();
               }
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0D4039]"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#104D45] px-3 text-xs font-medium text-white transition-colors hover:bg-[#0D4039] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
           >
-            <Filter className="h-4 w-4 text-[#9EE647]" />
+            <Filter className="h-3.5 w-3.5 shrink-0 text-[#9EE647] sm:h-4 sm:w-4" />
             <span>
               {searchInput ||
               selectedCentreId !== "all" ||
@@ -526,7 +528,7 @@ export function PucRecordsView() {
         </div>
 
         {/* Records Table Card */}
-        <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs">
+        <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:rounded-3xl sm:p-6">
           {isError ? (
             <div className="py-10 text-center">
               <p className="text-sm font-medium text-[#991B1B]">Unable to load PUC test records.</p>
@@ -541,7 +543,7 @@ export function PucRecordsView() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[780px] text-left text-sm">
+                <table className="w-full min-w-[720px] text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="rounded-xl bg-[#F3F4F6]/80 text-xs font-semibold text-[#374151]">
                       <th className="rounded-l-xl px-4 py-3">RC Number</th>
@@ -1097,7 +1099,7 @@ export function PucRecordsView() {
             <DialogDescription>PUC Test Record Details</DialogDescription>
           </DialogHeader>
           {viewingRecord ? (
-            <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div>
                 <div className="text-xs text-[#6B7280]">Customer Name</div>
                 <div className="font-medium text-[#111827]">{viewingRecord.customer_name}</div>

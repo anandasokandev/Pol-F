@@ -281,7 +281,7 @@ export function SubscriptionsView() {
           </div>
 
           {/* 6 Status Summary Pills */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
             {statusTabs.map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
@@ -741,7 +741,7 @@ export function SubscriptionsView() {
                   </div>
                 ) : null}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">Plan</label>
                 <select
@@ -845,7 +845,7 @@ export function SubscriptionsView() {
             ) : null}
 
             {!assignIsTrial ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#374151]">
                     Payment Amount (₹, optional)

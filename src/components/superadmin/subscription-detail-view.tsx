@@ -570,7 +570,7 @@ export function SubscriptionDetailView({ id }: { id: string }) {
             }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">
                   Payment Amount (₹, optional)
@@ -904,7 +904,7 @@ export function SubscriptionDetailView({ id }: { id: string }) {
                     </span>
                   </label>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-medium text-[#374151]">
                         Upgrade Payment (₹, optional)

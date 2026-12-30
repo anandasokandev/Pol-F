@@ -17,7 +17,6 @@ import {
   Info,
   MapPin,
   Maximize2,
-  MessageCircle,
   MessageSquarePlus,
   Phone,
   RefreshCw,
@@ -56,6 +55,7 @@ import type {
   OwnerCentreOption,
 } from "@/features/owner/types/owner.types";
 import { cn, formatDate, normalizeRcNumber } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 type RenewalBucket = "Due Today" | "Next 7 Days" | "Next 30 Days" | "Expired" | "Renewed";
 
@@ -461,12 +461,12 @@ export function InsuranceRenewalsTab({
   return (
     <div
       className={cn(
-        "rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs",
+        "rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:rounded-3xl sm:p-5",
         isFullscreen && "fixed inset-4 z-50 overflow-y-auto shadow-2xl"
       )}
     >
       {/* Time-bucket filter pills */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:mb-4 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
         {buckets.map((bucket) => {
           const isActive = activeBucket === bucket;
           return (
@@ -475,7 +475,7 @@ export function InsuranceRenewalsTab({
               type="button"
               onClick={() => setActiveBucket(bucket)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:text-sm",
                 isActive
                   ? "bg-[#104D45] font-semibold text-white shadow-2xs"
                   : "border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB]"
@@ -484,7 +484,7 @@ export function InsuranceRenewalsTab({
               <span>{bucket}</span>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-xs font-semibold",
+                  "rounded-full px-1.5 py-0.5 text-[11px] font-semibold sm:px-2 sm:text-xs",
                   isActive ? "bg-white text-[#104D45]" : "bg-[#F3F4F6] text-[#111827]"
                 )}
               >
@@ -496,15 +496,15 @@ export function InsuranceRenewalsTab({
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="mb-3 flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-[230px] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+      <div className="mb-3 flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="relative min-w-0 basis-full lg:min-w-[230px] lg:flex-1 lg:basis-auto">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search RC number, name or mobile"
-            className="h-10 w-full rounded-full border border-[#E5E7EB] bg-white pr-4 pl-10 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#104D45] focus:outline-none"
+            className="h-9 w-full rounded-full border border-[#E5E7EB] bg-white pr-3 pl-8 text-xs text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#104D45] focus:outline-none sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
           />
         </div>
 
@@ -513,11 +513,11 @@ export function InsuranceRenewalsTab({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4] px-4 text-sm font-semibold text-[#166534] hover:bg-[#DCF7C5]"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4] px-2.5 text-xs font-semibold text-[#166534] hover:bg-[#DCF7C5] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Building2 className="h-4 w-4" />
-              <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-              <ChevronDown className="h-4 w-4" />
+              <Building2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+              <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-52">
@@ -535,10 +535,10 @@ export function InsuranceRenewalsTab({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <span>{coverageFilter === "All Coverage" ? "Coverage" : coverageFilter}</span>
-              <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+              <span className="truncate">{coverageFilter === "All Coverage" ? "Coverage" : coverageFilter}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -555,10 +555,10 @@ export function InsuranceRenewalsTab({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <span>{staffFilter === "All Staff" ? "Assigned Staff" : staffFilter}</span>
-              <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+              <span className="truncate">{staffFilter === "All Staff" ? "Assigned Staff" : staffFilter}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -581,10 +581,10 @@ export function InsuranceRenewalsTab({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <span>{statusFilter === "All Status" ? "Follow-up Status" : statusFilter}</span>
-              <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+              <span className="truncate">{statusFilter === "All Status" ? "Follow-up Status" : statusFilter}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -609,10 +609,10 @@ export function InsuranceRenewalsTab({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Calendar className="h-4 w-4 text-[#6B7280]" />
-              <span>{dateSort === "asc" ? "Expiry date" : "Latest expiry"}</span>
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
+              <span className="truncate">{dateSort === "asc" ? "Expiry date" : "Latest expiry"}</span>
               <ChevronDown className="h-4 w-4 text-[#6B7280]" />
             </button>
           </DropdownMenuTrigger>
@@ -1001,9 +1001,9 @@ export function InsuranceRenewalsTab({
                             }
                           }}
                           title="WhatsApp customer"
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534] hover:bg-[#D5F5BA]"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] hover:bg-[#D5F5BA]"
                         >
-                          <MessageCircle className="h-3.5 w-3.5" />
+                          <WhatsAppIcon className="h-4 w-4" />
                         </a>
                         {linkedEnquiry ? (
                           <button
@@ -1221,7 +1221,7 @@ export function InsuranceRenewalsTab({
             }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">
                   Activity Type

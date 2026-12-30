@@ -57,6 +57,7 @@ import type {
   OwnerCentreOption,
 } from "@/features/owner/types/owner.types";
 import { cn, formatDate, normalizeRcNumber } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 const STATUS_TABS: Array<{ id: "All" | InsuranceEnquiryStatus; label: string }> = [
   { id: "All", label: "All" },
@@ -479,7 +480,7 @@ export function InsuranceEnquiriesTab({
                   rel="noreferrer"
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#E5F9D4] text-sm font-semibold text-[#166534] hover:bg-[#D5F5BC]"
                 >
-                  <MessageCircle className="h-4 w-4" />
+                  <WhatsAppIcon className="h-4 w-4" />
                   <span>WhatsApp</span>
                 </a>
               </div>
@@ -597,7 +598,7 @@ export function InsuranceEnquiriesTab({
           />
 
           {/* Status Filter Pills */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
             {STATUS_TABS.map((tab) => {
               const isActive = statusTab === tab.id;
               const count = statusCounts[tab.id] ?? 0;
@@ -610,7 +611,7 @@ export function InsuranceEnquiriesTab({
                     setPage(1);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-4 sm:py-2",
                     isActive
                       ? "bg-[#9EE647] text-[#111827] shadow-2xs"
                       : "border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB]"
@@ -624,9 +625,9 @@ export function InsuranceEnquiriesTab({
           </div>
 
           {/* Search & Filters Bar */}
-          <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3 shadow-xs">
-            <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-2.5 sm:p-3">
+            <div className="relative min-w-0 basis-full lg:min-w-[220px] lg:flex-1 lg:basis-auto">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4" />
               <input
                 type="search"
                 value={search}
@@ -635,7 +636,7 @@ export function InsuranceEnquiriesTab({
                   setPage(1);
                 }}
                 placeholder="Search RC number, name or mobile"
-                className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-4 pl-10 text-sm text-[#111827] outline-none focus:border-[#104D45] focus:bg-white"
+                className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] outline-none focus:border-[#104D45] focus:bg-white sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
               />
             </div>
 
@@ -643,11 +644,11 @@ export function InsuranceEnquiriesTab({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-xs font-semibold text-[#111827]"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-2.5 text-xs font-semibold text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
-                  <Building2 className="h-3.5 w-3.5 text-[#104D45]" />
-                  <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45]" />
+                  <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -666,10 +667,10 @@ export function InsuranceEnquiriesTab({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-xs font-medium text-[#111827]"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-xs font-medium text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
-                  <span>{typeFilter}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                  <span className="truncate">{typeFilter}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -685,10 +686,10 @@ export function InsuranceEnquiriesTab({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-xs font-medium text-[#111827]"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-xs font-medium text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
-                  <span>{staffFilter}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                  <span className="truncate">{staffFilter}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -707,10 +708,10 @@ export function InsuranceEnquiriesTab({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-xs font-medium text-[#111827]"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-xs font-medium text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
-                  <span>{dateFilter}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                  <span className="truncate">{dateFilter}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -725,7 +726,7 @@ export function InsuranceEnquiriesTab({
             <button
               type="button"
               onClick={() => setPage(1)}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-4 text-xs font-semibold text-white"
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#104D45] px-3 text-xs font-semibold text-white sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
             >
               <Filter className="h-3.5 w-3.5" />
               <span>Filter</span>
@@ -813,9 +814,10 @@ export function InsuranceEnquiriesTab({
                               href={`https://wa.me/${enq.customer_phone.replace(/\D/g, "")}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534] hover:bg-[#D5F5BC]"
+                              aria-label={`WhatsApp ${enq.customer_name}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] hover:bg-[#D5F5BC]"
                             >
-                              <MessageCircle className="h-4 w-4" />
+                              <WhatsAppIcon className="h-4 w-4" />
                             </a>
                             <a
                               href={`tel:${enq.customer_phone}`}

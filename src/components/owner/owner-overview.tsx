@@ -314,27 +314,31 @@ export function OwnerOverview() {
         <OwnerHeader activeTab="dashboard" />
 
         {/* Page Title & Action Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">Centre Overview</h1>
+        <div className="flex flex-col gap-3 pt-1 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3 md:justify-start">
+            <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+              Centre Overview
+            </h1>
 
-          <div className="flex flex-wrap items-center gap-2.5">
             {/* Centre Selector Pill */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-3 rounded-2xl border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 py-2 text-left transition-colors hover:bg-[#DCF7C5]"
+                  className="inline-flex max-w-[200px] items-center justify-between gap-2 rounded-2xl border border-[#C6EFA4] bg-[#E5F9D4]/80 px-3 py-1.5 text-left transition-colors hover:bg-[#DCF7C5] sm:max-w-none sm:gap-3 sm:px-4 sm:py-2"
                 >
-                  <Building2 className="h-4 w-4 text-[#104D45]" aria-hidden="true" />
-                  <div className="leading-tight">
-                    <div className="text-xs font-semibold text-[#111827]">
-                      {activeCentre ? activeCentre.name : "All Centres"}
-                    </div>
-                    <div className="text-[11px] font-medium text-[#374151]">
-                      {centres.length} {centres.length === 1 ? "centre" : "centres"}
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+                    <Building2 className="h-4 w-4 shrink-0 text-[#104D45]" aria-hidden="true" />
+                    <div className="min-w-0 leading-tight">
+                      <div className="truncate text-xs font-semibold text-[#111827]">
+                        {activeCentre ? activeCentre.name : "All Centres"}
+                      </div>
+                      <div className="text-[11px] font-medium text-[#374151]">
+                        {centres.length} {centres.length === 1 ? "centre" : "centres"}
+                      </div>
                     </div>
                   </div>
-                  <ChevronDown className="h-4 w-4 text-[#374151]" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#374151]" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -348,16 +352,19 @@ export function OwnerOverview() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:gap-2.5 md:w-auto md:justify-end">
 
             {/* Period Selector */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB] sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
                 >
-                  <span>{periodLabel}</span>
-                  <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                  <span className="truncate">{periodLabel}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#6B7280]" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -370,14 +377,14 @@ export function OwnerOverview() {
             </DropdownMenu>
 
             {period === "custom" ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <input
                   type="date"
                   aria-label="From date"
                   value={dateFrom}
                   max={dateTo || undefined}
                   onChange={(e) => setDateFrom(e.target.value)}
-                  className="h-10 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs font-medium text-[#111827] shadow-2xs"
+                  className="h-10 min-w-0 flex-1 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827] shadow-2xs sm:flex-none sm:px-3.5"
                 />
                 <span className="text-xs text-[#6B7280]">to</span>
                 <input
@@ -386,7 +393,7 @@ export function OwnerOverview() {
                   value={dateTo}
                   min={dateFrom || undefined}
                   onChange={(e) => setDateTo(e.target.value)}
-                  className="h-10 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs font-medium text-[#111827] shadow-2xs"
+                  className="h-10 min-w-0 flex-1 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827] shadow-2xs sm:flex-none sm:px-3.5"
                 />
               </div>
             ) : null}
@@ -396,9 +403,9 @@ export function OwnerOverview() {
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB] sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Download className="h-4 w-4 text-[#4B5563]" />
+                <Download className="h-4 w-4 shrink-0 text-[#4B5563]" />
                 <span>Export</span>
               </button>
             ) : null}
@@ -408,9 +415,9 @@ export function OwnerOverview() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-4 text-sm font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#104D45] px-3 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039] sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
                 >
-                  <Filter className="h-4 w-4 text-[#9EE647]" />
+                  <Filter className="h-4 w-4 shrink-0 text-[#9EE647]" />
                   <span>{statusFilter === "ALL" ? "Filter" : statusFilter}</span>
                 </button>
               </DropdownMenuTrigger>
@@ -446,91 +453,109 @@ export function OwnerOverview() {
           <>
             {/* 4 KPI Cards (hidden for Operator/staff) */}
             {!isStaff ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {/* Tests Card (Lime Gradient) */}
-              <div className="relative flex flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-5 text-[#111827] shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#111827]">Tests</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight">
-                  {isLoading ? "—" : (overview?.tests_count ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-[#166534]">
-                    <Check className="h-3.5 w-3.5" />
-                    {isLoading ? "0%" : `${overview?.pass_rate_pct ?? 0}%`} passed
-                  </span>
-                </div>
-              </div>
+              <div className="space-y-1.5">
+                <div className="relative">
+                  <div className="grid snap-x snap-mandatory auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+                    {/* Tests Card (Lime Gradient) */}
+                    <div className="relative flex min-w-0 snap-start flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-4 text-[#111827] shadow-xs lg:p-5">
+                      <div className="flex items-start justify-between">
+                        <span className="text-xs font-medium text-[#111827] sm:text-sm">Tests</span>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/85 text-[#111827] lg:h-8 lg:w-8">
+                          <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                        </span>
+                      </div>
+                      <div className="my-2.5 text-2xl font-bold tracking-tight lg:my-3 lg:text-[34px]">
+                        {isLoading ? "—" : (overview?.tests_count ?? 0).toLocaleString("en-IN")}
+                      </div>
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
+                          <Check className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                          {isLoading ? "0%" : `${overview?.pass_rate_pct ?? 0}%`} passed
+                        </span>
+                      </div>
+                    </div>
 
-              {/* Collections Card */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#374151]">Collections</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
-                  {isLoading
-                    ? "—"
-                    : `₹${(overview?.collections_total ?? 0).toLocaleString("en-IN")}`}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    Total collected
-                  </span>
-                </div>
-              </div>
+                    {/* Collections Card */}
+                    <div className="flex min-w-0 snap-start flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                      <div className="flex items-start justify-between">
+                        <span className="text-xs font-medium text-[#374151] sm:text-sm">
+                          Collections
+                        </span>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827] lg:h-8 lg:w-8">
+                          <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                        </span>
+                      </div>
+                      <div className="my-2.5 truncate text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
+                        {isLoading
+                          ? "—"
+                          : `₹${(overview?.collections_total ?? 0).toLocaleString("en-IN")}`}
+                      </div>
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
+                          <TrendingUp className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                          Total collected
+                        </span>
+                      </div>
+                    </div>
 
-              {/* Renewals Card */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#374151]">Renewals</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
-                  {isLoading ? "—" : (overview?.renewals_due_count ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Due in 30 days
-                  </span>
-                </div>
-              </div>
+                    {/* Renewals Card */}
+                    <div className="flex min-w-0 snap-start flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                      <div className="flex items-start justify-between">
+                        <span className="text-xs font-medium text-[#374151] sm:text-sm">
+                          Renewals
+                        </span>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827] lg:h-8 lg:w-8">
+                          <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                        </span>
+                      </div>
+                      <div className="my-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
+                        {isLoading ? "—" : (overview?.renewals_due_count ?? 0).toLocaleString("en-IN")}
+                      </div>
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
+                          <Calendar className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                          Due in 30 days
+                        </span>
+                      </div>
+                    </div>
 
-              {/* Surplus Card */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#374151]">Surplus</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
+                    {/* Surplus Card */}
+                    <div className="flex min-w-0 snap-start flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                      <div className="flex items-start justify-between">
+                        <span className="text-xs font-medium text-[#374151] sm:text-sm">
+                          Surplus
+                        </span>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827] lg:h-8 lg:w-8">
+                          <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                        </span>
+                      </div>
+                      <div className="my-2.5 truncate text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
+                        {isLoading ? "—" : `₹${(overview?.surplus_total ?? 0).toLocaleString("en-IN")}`}
+                      </div>
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:px-3 lg:text-xs">
+                          After expenses
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#F5F7F9] to-transparent sm:hidden"
+                  />
                 </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
-                  {isLoading ? "—" : `₹${(overview?.surplus_total ?? 0).toLocaleString("en-IN")}`}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
-                    After expenses
-                  </span>
+                <div className="flex items-center justify-end gap-1 pr-1 text-[11px] font-medium text-[#6B7280] sm:hidden">
+                  <span>Swipe for more</span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 </div>
               </div>
-            </div>
             ) : null}
 
             {/* Middle Row: Chart + PUC Entry */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Test Activity & Revenue Chart (hidden for Operator/staff) */}
+              {/* Test Activity & Revenue Chart (hidden for Operator/staff and small screens) */}
               {!isStaff ? (
-                <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7">
+                <div className="hidden min-w-0 flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:flex sm:p-6 lg:col-span-7">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-bold text-[#111827]">Test Activity &amp; Revenue</h2>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
@@ -539,7 +564,7 @@ export function OwnerOverview() {
                   </span>
                 </div>
 
-                <div className="h-[260px] w-full">
+                <div className="h-[220px] w-full sm:h-[260px]">
                   {isLoading ? (
                     <Skeleton className="h-full w-full rounded-2xl" />
                   ) : (

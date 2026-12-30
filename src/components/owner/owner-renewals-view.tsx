@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Download,
   Filter,
-  MessageCircle,
   MessageSquarePlus,
   Phone,
   RefreshCw,
@@ -19,6 +18,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { OwnerHeader } from "@/components/owner/owner-header";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import {
   Dialog,
   DialogContent,
@@ -228,16 +228,18 @@ export function OwnerRenewalsView() {
         <OwnerHeader activeTab="renewals" />
 
         {/* Page Title & Export / All Centres */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">PUC Renewals</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 sm:gap-4">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+            PUC Renewals
+          </h1>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Download className="h-4 w-4 text-[#4B5563]" />
+              <Download className="h-3.5 w-3.5 text-[#4B5563] sm:h-4 sm:w-4" />
               <span>Export</span>
             </button>
 
@@ -245,11 +247,11 @@ export function OwnerRenewalsView() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] hover:bg-[#DCF7C5]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-3 text-xs font-medium text-[#111827] hover:bg-[#DCF7C5] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
                 >
-                  <Building2 className="h-4 w-4 text-[#104D45]" />
-                  <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                  <ChevronDown className="h-4 w-4 text-[#4B5563]" />
+                  <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45] sm:h-4 sm:w-4" />
+                  <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -278,7 +280,7 @@ export function OwnerRenewalsView() {
         </div>
 
         {/* 5 Renewal Bucket Tabs */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: "due_today", label: "Due Today", count: data?.due_today_count ?? 0 },
@@ -299,16 +301,16 @@ export function OwnerRenewalsView() {
                 }}
                 className={
                   isActive
-                    ? "inline-flex items-center gap-2 rounded-full bg-[#104D45] px-4 py-2 text-sm font-semibold text-white shadow-2xs"
-                    : "inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                    ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#104D45] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+                    : "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
                 }
               >
                 <span>{tab.label}</span>
                 <span
                   className={
                     isActive
-                      ? "rounded-full bg-[#9EE647] px-2 py-0.5 text-xs font-bold text-[#111827]"
-                      : "rounded-full bg-[#F3F4F6] px-2 py-0.5 text-xs font-bold text-[#374151]"
+                      ? "rounded-full bg-[#9EE647] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2 sm:text-xs"
+                      : "rounded-full bg-[#F3F4F6] px-1.5 py-0.5 text-[11px] font-bold text-[#374151] sm:px-2 sm:text-xs"
                   }
                 >
                   {tab.count}
@@ -319,15 +321,15 @@ export function OwnerRenewalsView() {
         </div>
 
         {/* Search & Filter Row */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[240px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-3 sm:rounded-3xl sm:p-3.5">
+          <div className="relative min-w-0 basis-full lg:min-w-[240px] lg:flex-1 lg:basis-auto">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search RC number, name or phone"
-              className="h-10 w-full rounded-full border border-[#E5E7EB] bg-white pr-4 pl-10 text-sm text-[#111827] shadow-2xs outline-none focus:border-[#104D45]"
+              className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] outline-none focus:border-[#104D45] focus:bg-white sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
             />
           </div>
 
@@ -336,10 +338,10 @@ export function OwnerRenewalsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>{vehicleType === "ALL" ? "Vehicle Type" : vehicleType}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <span className="truncate">{vehicleType === "ALL" ? "Vehicle Type" : vehicleType}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -362,10 +364,10 @@ export function OwnerRenewalsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>{followupFilter === "ALL" ? "Follow-up Status" : followupFilter}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <span className="truncate">{followupFilter === "ALL" ? "Follow-up Status" : followupFilter}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -388,11 +390,11 @@ export function OwnerRenewalsView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Calendar className="h-4 w-4 text-[#4B5563]" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
                 <span>Date range</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -451,9 +453,9 @@ export function OwnerRenewalsView() {
                 void refetch();
               }
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-4 text-sm font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#104D45] px-3 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
           >
-            <Filter className="h-4 w-4 text-[#9EE647]" />
+            <Filter className="h-3.5 w-3.5 shrink-0 text-[#9EE647] sm:h-4 sm:w-4" />
             <span>
               {searchInput ||
               selectedCentreId !== "all" ||
@@ -466,7 +468,7 @@ export function OwnerRenewalsView() {
         </div>
 
         {/* Renewals Table Card */}
-        <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs">
+        <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:rounded-3xl sm:p-6">
           {isError ? (
             <div className="py-10 text-center">
               <p className="text-sm font-medium text-[#991B1B]">Unable to load PUC renewals.</p>
@@ -623,9 +625,9 @@ export function OwnerRenewalsView() {
                                   }
                                 }}
                                 aria-label={`WhatsApp ${rec.customer_name}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534] transition-colors hover:bg-[#DCF7C5]"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] transition-colors hover:bg-[#DCF7C5]"
                               >
-                                <MessageCircle className="h-4 w-4" />
+                                <WhatsAppIcon className="h-4 w-4" />
                               </a>
 
                               <a
@@ -826,7 +828,7 @@ export function OwnerRenewalsView() {
                 {renewTarget?.centre_name})
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">BS Norm</label>
                 <select

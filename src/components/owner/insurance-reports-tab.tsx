@@ -533,7 +533,7 @@ export function InsuranceReportsTab({
               {/* Charts Row */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 {/* Enquiries & Conversions by Centre */}
-                <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs lg:col-span-6">
+                <div className="min-w-0 rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-5 lg:col-span-6">
                   <h2 className="mb-3 text-base font-bold text-[#111827]">
                     Enquiries &amp; Conversions by Centre
                   </h2>
@@ -612,7 +612,7 @@ export function InsuranceReportsTab({
                 </div>
 
                 {/* Enquiry Sources Donut */}
-                <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs lg:col-span-6">
+                <div className="min-w-0 rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-5 lg:col-span-6">
                   <h2 className="mb-3 text-base font-bold text-[#111827]">Enquiry Sources</h2>
                   <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
                     <div className="relative h-56 w-56 shrink-0">

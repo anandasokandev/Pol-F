@@ -14,7 +14,6 @@ import {
   Link2,
   Lock,
   MapPin,
-  MessageCircle,
   Pencil,
   Phone,
   Share2,
@@ -28,6 +27,7 @@ import * as React from "react";
 import { useUploadPolicyDocument } from "@/features/owner/hooks/use-owner";
 import type { InsuranceEnquiry, InsurancePolicy } from "@/features/owner/types/owner.types";
 import { cn, formatDate } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 interface InsurancePolicyDetailViewProps {
   policy: InsurancePolicy;
@@ -235,10 +235,10 @@ export function InsurancePolicyDetailView({
             href={`https://wa.me/${policy.customer_phone.replace(/\D/g, "")}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534] hover:bg-[#D5F5BC]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E5F9D4] hover:bg-[#D5F5BC]"
             title="WhatsApp customer"
           >
-            <MessageCircle className="h-4 w-4" />
+            <WhatsAppIcon className="h-4 w-4" />
           </a>
 
           <button

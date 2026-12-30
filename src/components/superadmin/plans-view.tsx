@@ -444,7 +444,7 @@ export function PlansView() {
           </DialogHeader>
           {viewPlan ? (
             <div className="space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F9FAFB] p-4">
+              <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#F9FAFB] p-4 sm:grid-cols-2">
                 <div>
                   <div className="text-xs text-[#6B7280]">Pricing Model</div>
                   <div className="font-semibold text-[#111827]">
@@ -552,7 +552,7 @@ export function PlansView() {
                 <option value="Flat">Flat Rate (whole organisation)</option>
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor="new_monthly_price" className="text-sm font-medium">
                   {pricingModel === "Per-Centre"

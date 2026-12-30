@@ -13,7 +13,6 @@ import {
   Layers,
   Link2,
   Loader2,
-  MessageCircle,
   Phone,
   Plus,
   Search,
@@ -68,6 +67,7 @@ import {
 } from "@/features/owner/hooks/use-owner";
 import { ownerService } from "@/features/owner/services/owner.service";
 import { cn, formatDate, normalizeRcNumber } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 const INSURANCE_SUB_TABS = ["Overview", "Enquiries", "Policies", "Renewals", "Reports"] as const;
 export type InsuranceSubTab = (typeof INSURANCE_SUB_TABS)[number];
@@ -361,35 +361,62 @@ export function OwnerInsuranceView({
         <OwnerHeader activeTab="insurance" />
 
         {/* Page Title & Action Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          {(subTab === "Renewals" || subTab === "Reports") && !isAddingPolicy ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
-                <button
-                  type="button"
-                  onClick={() => navigateToTab("Overview")}
-                  className="hover:text-[#111827]"
-                >
-                  &lt; Insurance
-                </button>
-                <span>/</span>
-                <span>{subTab === "Renewals" ? "Renewals Management" : "Insurance Reports"}</span>
+        <div className="flex flex-col gap-3 pt-1 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3 md:justify-start">
+            {(subTab === "Renewals" || subTab === "Reports") && !isAddingPolicy ? (
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
+                  <button
+                    type="button"
+                    onClick={() => navigateToTab("Overview")}
+                    className="hover:text-[#111827]"
+                  >
+                    &lt; Insurance
+                  </button>
+                  <span>/</span>
+                  <span>{subTab === "Renewals" ? "Renewals Management" : "Insurance Reports"}</span>
+                </div>
+                <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+                  {subTab === "Renewals" ? "Insurance Renewals" : "Insurance Reports"}
+                </h1>
               </div>
-              <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">
-                {subTab === "Renewals" ? "Insurance Renewals" : "Insurance Reports"}
+            ) : (
+              <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+                {isAddingPolicy
+                  ? "Add Policy"
+                  : subTab === "Enquiries"
+                    ? "Enquiries & Leads"
+                    : subTab === "Policies"
+                      ? "Policies Management"
+                      : "Insurance"}
               </h1>
-            </div>
-          ) : (
-            <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">
-              {isAddingPolicy
-                ? "Add Policy"
-                : subTab === "Enquiries"
-                  ? "Enquiries & Leads"
-                  : subTab === "Policies"
-                    ? "Policies Management"
-                    : "Insurance"}
-            </h1>
-          )}
+            )}
+
+            {!isAddingPolicy ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 max-w-[180px] items-center justify-between gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-3 text-xs font-medium text-[#111827] hover:bg-[#DCF7C5] sm:h-10 sm:max-w-none sm:gap-2 sm:px-4 sm:text-sm"
+                  >
+                    <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45] sm:h-4 sm:w-4" />
+                    <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onClick={() => setSelectedCentreId("all")}>
+                    All Centres ({centres.length})
+                  </DropdownMenuItem>
+                  {centres.map((c) => (
+                    <DropdownMenuItem key={c.id} onClick={() => setSelectedCentreId(c.id)}>
+                      {c.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </div>
 
           {isAddingPolicy ? null : subTab === "Reports" ? (
             <div className="flex flex-wrap items-center gap-2.5">
@@ -515,39 +542,16 @@ export function OwnerInsuranceView({
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] hover:bg-[#DCF7C5]"
+                    className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm"
                   >
-                    <Building2 className="h-4 w-4 text-[#104D45]" />
-                    <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                    <ChevronDown className="h-4 w-4 text-[#4B5563]" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem onClick={() => setSelectedCentreId("all")}>
-                    All Centres ({centres.length})
-                  </DropdownMenuItem>
-                  {centres.map((c) => (
-                    <DropdownMenuItem key={c.id} onClick={() => setSelectedCentreId(c.id)}>
-                      {c.name}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
-                  >
-                    <Calendar className="h-4 w-4 text-[#4B5563]" />
-                    <span>{periodLabel}</span>
-                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
+                    <span className="truncate">{periodLabel}</span>
+                    <ChevronDown className="h-3 w-3 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -609,18 +613,18 @@ export function OwnerInsuranceView({
                     URL.revokeObjectURL(url);
                     toast.success("Policies exported.");
                   }}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                  className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-[#D1D5DB] bg-white px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:w-auto sm:gap-1.5 sm:px-4 sm:text-sm"
                 >
-                  <Download className="h-4 w-4 text-[#374151]" />
+                  <Download className="h-3.5 w-3.5 shrink-0 text-[#374151] sm:h-4 sm:w-4" />
                   <span>Export</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setIsEnquiryModalOpen(true)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                  className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-[#D1D5DB] bg-white px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:w-auto sm:gap-1.5 sm:px-4 sm:text-sm"
                 >
-                  <Plus className="h-4 w-4 text-[#374151]" />
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-[#374151] sm:h-4 sm:w-4" />
                   <span>New Enquiry</span>
                 </button>
               )}
@@ -634,9 +638,9 @@ export function OwnerInsuranceView({
                   });
                   setIsAddingPolicy(true);
                 }}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs hover:bg-[#0D4039]"
+                className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full bg-[#104D45] px-2 text-[11px] font-semibold whitespace-nowrap text-white shadow-2xs hover:bg-[#0D4039] sm:h-10 sm:w-auto sm:gap-1.5 sm:px-5 sm:text-sm"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                 <span>Add Policy</span>
               </button>
             </div>
@@ -644,7 +648,7 @@ export function OwnerInsuranceView({
         </div>
 
         {/* Sub-Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-[#EAECEF]/70 p-1 sm:w-fit">
+        <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-[#EAECEF]/70 p-1 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:w-fit sm:rounded-full [&::-webkit-scrollbar]:hidden">
           {visibleSubTabs.map((tab) => {
             const isActive = tab === subTab;
             return (
@@ -654,8 +658,8 @@ export function OwnerInsuranceView({
                 onClick={() => navigateToTab(tab)}
                 className={
                   isActive
-                    ? "rounded-full bg-[#104D45] px-5 py-2 text-sm font-semibold text-white shadow-2xs transition-colors"
-                    : "rounded-full px-5 py-2 text-sm font-medium text-[#374151] transition-colors hover:text-[#111827]"
+                    ? "shrink-0 rounded-full bg-[#104D45] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors sm:px-5 sm:py-2 sm:text-sm"
+                    : "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#374151] transition-colors hover:text-[#111827] sm:px-5 sm:py-2 sm:text-sm"
                 }
               >
                 {tab}
@@ -693,97 +697,117 @@ export function OwnerInsuranceView({
         ) : subTab === "Overview" ? (
           <>
             {/* 4 KPI Cards */}
-            <div
-              className={
-                isStaff
-                  ? "grid grid-cols-1 gap-4 sm:grid-cols-3"
-                  : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-              }
-            >
-              {/* Open Enquiries (Lime Gradient) */}
-              <div className="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-5 text-[#111827] shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#111827]">Open Enquiries</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
+            <div className="space-y-1.5">
+              <div className="relative">
+                <div
+                  className={
+                    isStaff
+                      ? "grid snap-x snap-mandatory auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+                      : "grid snap-x snap-mandatory auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+                  }
+                >
+                  {/* Open Enquiries (Lime Gradient) */}
+                  <div className="flex min-w-0 snap-start flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-4 text-[#111827] shadow-xs lg:p-5">
+                    <div className="flex items-start justify-between">
+                      <span className="text-xs font-medium text-[#111827] sm:text-sm">
+                        Open Enquiries
+                      </span>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/85 text-[#111827] lg:h-8 lg:w-8">
+                        <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                      </span>
+                    </div>
+                    <div className="my-2.5 text-2xl font-bold tracking-tight lg:my-3 lg:text-[34px]">
+                      {isLoading ? "—" : (ins?.open_enquiries_count ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
+                        <TrendingUp className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                        {ins?.new_enquiries_this_week ?? 0} new this week
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Follow-ups Today */}
+                  <div className="flex min-w-0 snap-start flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                    <div className="flex items-start justify-between">
+                      <span className="text-xs font-medium text-[#374151] sm:text-sm">
+                        Follow-ups Today
+                      </span>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827] lg:h-8 lg:w-8">
+                        <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                      </span>
+                    </div>
+                    <div className="my-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
+                      {isLoading ? "—" : (ins?.followups_today_count ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] lg:gap-1.5 lg:px-3 lg:text-xs">
+                        <AlertTriangle className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                        {ins?.overdue_followups_count ?? 0} overdue
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Active Policies (hidden for staff) */}
+                  {!isStaff ? (
+                    <div className="flex min-w-0 snap-start flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                      <div className="flex items-start justify-between">
+                        <span className="text-xs font-medium text-[#374151] sm:text-sm">
+                          Active Policies
+                        </span>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827] lg:h-8 lg:w-8">
+                          <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                        </span>
+                      </div>
+                      <div className="my-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
+                        {isLoading ? "—" : (ins?.active_policies_count ?? 0).toLocaleString("en-IN")}
+                      </div>
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
+                          <Layers className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                          Across all centres
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Upcoming Renewals */}
+                  <div className="flex min-w-0 snap-start flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                    <div className="flex items-start justify-between">
+                      <span className="text-xs font-medium text-[#374151] sm:text-sm">
+                        Upcoming Renewals
+                      </span>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827] lg:h-8 lg:w-8">
+                        <ArrowUpRight className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                      </span>
+                    </div>
+                    <div className="my-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
+                      {isLoading ? "—" : (ins?.upcoming_renewals_count ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
+                        <Calendar className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+                        Next 30 days
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight">
-                  {isLoading ? "—" : (ins?.open_enquiries_count ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-[#166534]">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    {ins?.new_enquiries_this_week ?? 0} new this week
-                  </span>
-                </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#F5F7F9] to-transparent sm:hidden"
+                />
               </div>
-
-              {/* Follow-ups Today */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#374151]">Follow-ups Today</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
-                  {isLoading ? "—" : (ins?.followups_today_count ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#92400E]">
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                    {ins?.overdue_followups_count ?? 0} overdue
-                  </span>
-                </div>
-              </div>
-
-              {/* Active Policies (hidden for staff) */}
-              {!isStaff ? (
-                <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                  <div className="flex items-start justify-between">
-                    <span className="text-sm font-medium text-[#374151]">Active Policies</span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
-                      <ArrowUpRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
-                    {isLoading ? "—" : (ins?.active_policies_count ?? 0).toLocaleString("en-IN")}
-                  </div>
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
-                      <Layers className="h-3.5 w-3.5" />
-                      Across all centres
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Upcoming Renewals */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[#374151]">Upcoming Renewals</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6] text-[#111827]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="my-3 text-[34px] font-bold tracking-tight text-[#111827]">
-                  {isLoading ? "—" : (ins?.upcoming_renewals_count ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9D4] px-3 py-1 text-xs font-semibold text-[#166534]">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Next 30 days
-                  </span>
-                </div>
+              <div className="flex items-center justify-end gap-1 pr-1 text-[11px] font-medium text-[#6B7280] sm:hidden">
+                <span>Swipe for more</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </div>
             </div>
 
             {/* Middle Row: Conversion Chart + Today's Pending Follow-ups */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Enquiry Conversion (hidden for staff) */}
+              {/* Enquiry Conversion (hidden for staff and small screens) */}
               {!isStaff ? (
-                <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-5">
+                <div className="hidden min-w-0 flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:flex sm:p-6 lg:col-span-5">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-bold text-[#111827]">Enquiry Conversion</h2>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
@@ -858,8 +882,8 @@ export function OwnerInsuranceView({
               <div
                 className={
                   isStaff
-                    ? "rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-12"
-                    : "rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs lg:col-span-7"
+                    ? "min-w-0 rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-6 lg:col-span-12"
+                    : "min-w-0 rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-6 lg:col-span-7"
                 }
               >
                 <div className="mb-4 flex items-center justify-between">
@@ -922,9 +946,9 @@ export function OwnerInsuranceView({
                                   href={`https://wa.me/${enq.customer_phone.replace(/\D/g, "")}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534]"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E5F9D4] hover:bg-[#D5F5BC]"
                                 >
-                                  <MessageCircle className="h-3.5 w-3.5" />
+                                  <WhatsAppIcon className="h-3.5 w-3.5" />
                                 </a>
                                 <a
                                   href={`tel:${enq.customer_phone}`}
@@ -1001,9 +1025,9 @@ export function OwnerInsuranceView({
                                 href={`https://wa.me/${pol.customer_phone.replace(/\D/g, "")}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] text-[#166534]"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5F9D4] hover:bg-[#D5F5BC]"
                               >
-                                <MessageCircle className="h-4 w-4" />
+                                <WhatsAppIcon className="h-4 w-4" />
                               </a>
                               <a
                                 href={`tel:${pol.customer_phone}`}
@@ -1326,7 +1350,7 @@ export function OwnerInsuranceView({
               <label className="mb-1 block text-xs font-semibold text-[#111827]">
                 Next Follow-up <span className="font-normal text-[#6B7280]">(Optional)</span>
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3">
                   <Calendar className="h-4 w-4 shrink-0 text-[#6B7280]" />
                   <input
@@ -1414,7 +1438,7 @@ export function OwnerInsuranceView({
             <DialogDescription>Record an active motor insurance policy.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreatePolicy} className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">Centre</label>
                 <select
@@ -1440,7 +1464,7 @@ export function OwnerInsuranceView({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">
                   Customer Name
@@ -1464,7 +1488,7 @@ export function OwnerInsuranceView({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">Insurer</label>
                 <input
@@ -1488,7 +1512,7 @@ export function OwnerInsuranceView({
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">
                   Policy Number
@@ -1513,7 +1537,7 @@ export function OwnerInsuranceView({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#374151]">
                   OD Expiry (Optional)
