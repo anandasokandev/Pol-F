@@ -33,6 +33,7 @@ export interface PucRecordResponse {
   tested_at: string;
   valid_until: string | null;
   notes: string | null;
+  created_by_name?: string | null;
 }
 
 export interface OwnerOverviewResponse {

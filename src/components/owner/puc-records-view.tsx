@@ -1119,10 +1119,6 @@ export function PucRecordsView() {
                 <div className="font-medium text-[#111827]">{viewingRecord.fuel_type ?? "—"}</div>
               </div>
               <div>
-                <div className="text-xs text-[#6B7280]">Centre</div>
-                <div className="font-medium text-[#111827]">{viewingRecord.centre_name}</div>
-              </div>
-              <div>
                 <div className="text-xs text-[#6B7280]">Test Fee</div>
                 <div className="font-medium text-[#111827]">
                   ₹{viewingRecord.test_fee.toLocaleString("en-IN")}
@@ -1164,6 +1160,18 @@ export function PucRecordsView() {
                   {viewingRecord.certificate_number ?? "—"}
                 </div>
               </div>
+              <div className={user?.desk_role === "Owner" ? "" : "col-span-2"}>
+                <div className="text-xs text-[#6B7280]">Centre</div>
+                <div className="font-medium text-[#111827]">{viewingRecord.centre_name}</div>
+              </div>
+              {user?.desk_role === "Owner" ? (
+                <div>
+                  <div className="text-xs text-[#6B7280]">Entered By</div>
+                  <div className="font-medium text-[#111827]">
+                    {viewingRecord.created_by_name ?? "—"}
+                  </div>
+                </div>
+              ) : null}
               {viewingRecord.notes ? (
                 <div className="col-span-2">
                   <div className="text-xs text-[#6B7280]">Notes</div>
