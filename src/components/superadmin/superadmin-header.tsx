@@ -129,7 +129,6 @@ export function SuperAdminHeader({ activeTab }: { activeTab: SuperAdminTab }) {
           className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F9FAFB]"
         >
           <Bell className="h-4 w-4" />
-          <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[#EF4444]" />
         </button>
 
         <DropdownMenu>
