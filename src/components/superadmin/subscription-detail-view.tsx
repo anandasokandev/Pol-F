@@ -411,7 +411,11 @@ export function SubscriptionDetailView({ id }: { id: string }) {
                                       organisationName: sub.organisation_name,
                                       planName: sub.plan_name,
                                       billingCycle: sub.billing_cycle,
-                                      centresCount: sub.centres_used,
+                                      pricingModel:
+                                        sub.purchased_centres != null && sub.purchased_centres > 0
+                                          ? "Per-Centre"
+                                          : "Flat",
+                                      centresCount: sub.purchased_centres ?? sub.centres_used,
                                       amount: Number(item.amount),
                                       reference: item.reference,
                                       status: item.status,

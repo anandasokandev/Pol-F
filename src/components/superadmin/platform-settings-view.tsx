@@ -21,6 +21,7 @@ import { AccessDeniedCard } from "@/components/shared/access-denied-card";
 import { SuperAdminHeader } from "@/components/superadmin/superadmin-header";
 import { PermissionGuard } from "@/features/auth/components/permission-guard";
 import {
+  usePlans,
   usePlatformSettings,
   useSavePlatformSetting,
 } from "@/features/superadmin/hooks/use-superadmin";
@@ -145,11 +146,146 @@ function StatusToggle({
   );
 }
 
+const SECTION_DEFAULTS: Record<SettingsSectionId, Record<string, unknown>> = {
+  general: {
+    platform_name: "PUCdesk",
+    support_email: "support@polcrm.in",
+    support_phone: "+91 484 400 1122",
+    allow_registration: true,
+    require_approval: false,
+  },
+  "subscription-defaults": {
+    default_plan_id: "",
+    trial_enabled: true,
+    trial_days: 14,
+    default_billing_cycle: "Monthly",
+    grace_period_days: 7,
+    access_after_expiry: "Read-only",
+    auto_suspend_after_grace: true,
+    expiry_reminder_days: 7,
+    auto_renewal_reminders: true,
+  },
+  "payment-invoicing": {
+    upi_enabled: true,
+    card_enabled: true,
+    bank_transfer_enabled: true,
+    gateway_enabled: false,
+    currency: "INR",
+    invoice_prefix: "POL-KL-",
+    gst_enabled: true,
+    gst_percentage: 18,
+    company_gstin: "",
+  },
+  "ocr-configuration": {
+    ocr_enabled: true,
+    provider: "RapidOCR",
+    auto_extract_on_upload: true,
+    max_file_size_mb: 10,
+    allowed_formats: "PDF, JPG, PNG",
+    max_retries: 2,
+    confidence_threshold: 0.75,
+  },
+  "notification-templates": {
+    whatsapp_notifications: true,
+    email_notifications: true,
+    sms_fallback: false,
+    subscription_expiry_template:
+      "Hi {organisation}, your {plan} subscription expires in {days} days. Please renew to continue uninterrupted access.",
+    payment_receipt_template:
+      "Thank you {organisation}! Payment of ₹{amount} (Ref: {reference}) for {plan} has been verified.",
+    account_activation_template:
+      "Welcome to PUCdesk, {organisation}! Your centre account is now active.",
+  },
+  "admin-accounts": {
+    allow_multiple_superadmins: true,
+    require_invite_approval: true,
+    max_superadmins: 5,
+    default_desk_role: "Operator",
+    allow_owner_staff_management: true,
+    audit_admin_actions: true,
+  },
+  security: {
+    min_password_length: 8,
+    require_mfa_superadmin: false,
+    max_login_attempts: 10,
+    access_token_minutes: 15,
+    refresh_token_days: 7,
+    single_session_only: false,
+  },
+  "backup-retention": {
+    auto_backup_enabled: true,
+    backup_frequency: "Daily",
+    backup_time_utc: "02:00",
+    deleted_user_retention_days: 30,
+    audit_log_retention_days: 90,
+    puc_document_retention_years: 3,
+  },
+  "support-settings": {
+    support_portal_enabled: true,
+    default_priority: "Medium",
+    sla_response_hours: 24,
+    categories:
+      "Billing & Subscriptions, OCR & Certificate Scan, Centre Setup, Insurance Module, Technical Bug",
+    auto_escalate_urgent: true,
+    escalation_email: "support@polcrm.in",
+  },
+};
+
+function SettingsGroup({
+  title,
+  description,
+  isLast = false,
+  children,
+}: {
+  title: string;
+  description?: string;
+  isLast?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("space-y-4", !isLast && "border-b border-[#F3F4F6] pb-6")}>
+      <div>
+        <h3 className="text-sm font-bold text-[#111827]">{title}</h3>
+        {description ? <p className="mt-0.5 text-xs text-[#6B7280]">{description}</p> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SettingsRow({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className="text-sm text-[#4B5563] sm:col-span-4">
+          {label}
+        </label>
+      ) : (
+        <span className="text-sm text-[#4B5563] sm:col-span-4">{label}</span>
+      )}
+      <div className="sm:col-span-8">{children}</div>
+    </div>
+  );
+}
+
+const INPUT_CLASS =
+  "h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none disabled:opacity-50";
+
 export function PlatformSettingsView() {
   const [selectedId, setSelectedId] = React.useState<SettingsSectionId | null>(null);
   const [panelVisible, setPanelVisible] = React.useState(false);
 
   const settingsQuery = usePlatformSettings();
+  const plansQuery = usePlans({ status: "Active" });
+  const activePlans = React.useMemo(() => plansQuery.data?.data ?? [], [plansQuery.data?.data]);
   const saveMutation = useSavePlatformSetting();
 
   const [formState, setFormState] = React.useState<Record<string, unknown>>({});
@@ -162,7 +298,7 @@ export function PlatformSettingsView() {
   React.useEffect(() => {
     if (!selectedId) return;
     const saved = settingsQuery.data?.find((s) => s.section_key === selectedId)?.data ?? {};
-    setFormState(saved);
+    setFormState({ ...SECTION_DEFAULTS[selectedId], ...saved });
   }, [selectedId, settingsQuery.data]);
 
   const openSection = (id: SettingsSectionId) => {
@@ -408,33 +544,894 @@ export function PlatformSettingsView() {
                       </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="space-y-4">
-                    <p className="text-sm text-[#6B7280]">{selectedSection.description}</p>
-                    <div className="grid grid-cols-1 items-center gap-3 border-t border-[#F3F4F6] pt-4 sm:grid-cols-12">
-                      <span className="text-sm text-[#4B5563] sm:col-span-4">Enabled</span>
-                      <div className="sm:col-span-8">
-                        <StatusToggle
-                          checked={Boolean(formState.enabled ?? true)}
-                          onChange={(next) => setFormState((p) => ({ ...p, enabled: next }))}
-                          label={selectedSection.title}
+                ) : selectedSection.id === "subscription-defaults" ? (
+                  <div className="space-y-6">
+                    <div className="space-y-4 border-b border-[#F3F4F6] pb-6">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#111827]">
+                          Default Plan &amp; Trial Configuration
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#6B7280]">
+                          Default plan and trial rules applied when onboarding new organisations.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+                        <label
+                          htmlFor="default_plan_id"
+                          className="text-sm text-[#4B5563] sm:col-span-4"
+                        >
+                          Default Plan
+                        </label>
+                        <select
+                          id="default_plan_id"
+                          value={String(formState.default_plan_id ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              default_plan_id: e.target.value,
+                            }))
+                          }
+                          className={INPUT_CLASS + " sm:col-span-8"}
+                        >
+                          <option value="">Assign later (no default plan)</option>
+                          {activePlans.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} — ₹{Number(p.monthly_price ?? 0).toLocaleString("en-IN")}
+                              {p.pricing_model === "Per-Centre" ? "/centre/mo" : "/mo"}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 pt-1 sm:grid-cols-12">
+                        <span className="text-sm text-[#4B5563] sm:col-span-4">
+                          Enable Free Trial
+                        </span>
+                        <div className="sm:col-span-8">
+                          <StatusToggle
+                            checked={Boolean(formState.trial_enabled ?? true)}
+                            onChange={(next) =>
+                              setFormState((p) => ({ ...p, trial_enabled: next }))
+                            }
+                            label="Enable Free Trial"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+                        <label
+                          htmlFor="trial_days"
+                          className="text-sm text-[#4B5563] sm:col-span-4"
+                        >
+                          Default Trial Duration (Days)
+                        </label>
+                        <input
+                          id="trial_days"
+                          type="number"
+                          min={0}
+                          max={90}
+                          disabled={!Boolean(formState.trial_enabled ?? true)}
+                          value={Number(formState.trial_days ?? 14)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              trial_days: Math.max(0, Number(e.target.value) || 0),
+                            }))
+                          }
+                          className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none disabled:opacity-50 sm:col-span-8"
                         />
                       </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+                        <label
+                          htmlFor="default_billing_cycle"
+                          className="text-sm text-[#4B5563] sm:col-span-4"
+                        >
+                          Default Billing Cycle
+                        </label>
+                        <select
+                          id="default_billing_cycle"
+                          value={String(formState.default_billing_cycle ?? "Monthly")}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              default_billing_cycle: e.target.value,
+                            }))
+                          }
+                          className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none sm:col-span-8"
+                        >
+                          <option value="Monthly">Monthly</option>
+                          <option value="Yearly">Yearly</option>
+                        </select>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
-                      <label
-                        htmlFor="section_note"
-                        className="text-sm text-[#4B5563] sm:col-span-4"
+
+                    <div className="space-y-4 border-b border-[#F3F4F6] pb-6">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#111827]">
+                          Grace Period &amp; Expiry Behaviour
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#6B7280]">
+                          Control how centre access behaves when a subscription reaches its expiry date.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+                        <label
+                          htmlFor="grace_period_days"
+                          className="text-sm text-[#4B5563] sm:col-span-4"
+                        >
+                          Grace Period (Days)
+                        </label>
+                        <input
+                          id="grace_period_days"
+                          type="number"
+                          min={0}
+                          max={60}
+                          value={Number(formState.grace_period_days ?? 7)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              grace_period_days: Math.max(0, Number(e.target.value) || 0),
+                            }))
+                          }
+                          className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none sm:col-span-8"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+                        <label
+                          htmlFor="access_after_expiry"
+                          className="text-sm text-[#4B5563] sm:col-span-4"
+                        >
+                          Access After Expiry
+                        </label>
+                        <select
+                          id="access_after_expiry"
+                          value={String(formState.access_after_expiry ?? "Read-only")}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              access_after_expiry: e.target.value,
+                            }))
+                          }
+                          className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none sm:col-span-8"
+                        >
+                          <option value="Read-only">Read-only (View records only)</option>
+                          <option value="Grace Period Only">Full Access During Grace Period</option>
+                          <option value="Locked">Locked (Require immediate renewal)</option>
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 pt-1 sm:grid-cols-12">
+                        <span className="text-sm text-[#4B5563] sm:col-span-4">
+                          Auto-Suspend After Grace
+                        </span>
+                        <div className="sm:col-span-8">
+                          <StatusToggle
+                            checked={Boolean(formState.auto_suspend_after_grace ?? true)}
+                            onChange={(next) =>
+                              setFormState((p) => ({ ...p, auto_suspend_after_grace: next }))
+                            }
+                            label="Auto-Suspend After Grace"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#111827]">Renewal Reminders</h3>
+                        <p className="mt-0.5 text-xs text-[#6B7280]">
+                          Schedule advance notifications before an organisation&apos;s plan expires.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+                        <label
+                          htmlFor="expiry_reminder_days"
+                          className="text-sm text-[#4B5563] sm:col-span-4"
+                        >
+                          Reminder Lead Time (Days)
+                        </label>
+                        <input
+                          id="expiry_reminder_days"
+                          type="number"
+                          min={1}
+                          max={60}
+                          value={Number(formState.expiry_reminder_days ?? 7)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              expiry_reminder_days: Math.max(1, Number(e.target.value) || 1),
+                            }))
+                          }
+                          className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none sm:col-span-8"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 items-center gap-3 pt-1 sm:grid-cols-12">
+                        <span className="text-sm text-[#4B5563] sm:col-span-4">
+                          Automated Renewal Alerts
+                        </span>
+                        <div className="sm:col-span-8">
+                          <StatusToggle
+                            checked={Boolean(formState.auto_renewal_reminders ?? true)}
+                            onChange={(next) =>
+                              setFormState((p) => ({ ...p, auto_renewal_reminders: next }))
+                            }
+                            label="Automated Renewal Alerts"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : selectedSection.id === "payment-invoicing" ? (
+                  <div className="space-y-6">
+                    <SettingsGroup
+                      title="Accepted Payment Methods"
+                      description="Payment modes available for centre subscriptions and counter collections."
+                    >
+                      <SettingsRow label="UPI Payments">
+                        <StatusToggle
+                          checked={Boolean(formState.upi_enabled ?? true)}
+                          onChange={(next) => setFormState((p) => ({ ...p, upi_enabled: next }))}
+                          label="UPI Payments"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Card Payments">
+                        <StatusToggle
+                          checked={Boolean(formState.card_enabled ?? true)}
+                          onChange={(next) => setFormState((p) => ({ ...p, card_enabled: next }))}
+                          label="Card Payments"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Bank Transfer (NEFT / IMPS)">
+                        <StatusToggle
+                          checked={Boolean(formState.bank_transfer_enabled ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, bank_transfer_enabled: next }))
+                          }
+                          label="Bank Transfer"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Online Payment Gateway">
+                        <StatusToggle
+                          checked={Boolean(formState.gateway_enabled ?? false)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, gateway_enabled: next }))
+                          }
+                          label="Online Payment Gateway"
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup
+                      title="Invoicing & Tax (GST)"
+                      description="Invoice numbering and GST calculation defaults for subscription billing."
+                      isLast
+                    >
+                      <SettingsRow label="Default Currency" htmlFor="currency">
+                        <select
+                          id="currency"
+                          value={String(formState.currency ?? "INR")}
+                          onChange={(e) => setFormState((p) => ({ ...p, currency: e.target.value }))}
+                          className={INPUT_CLASS}
+                        >
+                          <option value="INR">INR (₹)</option>
+                          <option value="USD">USD ($)</option>
+                        </select>
+                      </SettingsRow>
+                      <SettingsRow label="Invoice Prefix" htmlFor="invoice_prefix">
+                        <input
+                          id="invoice_prefix"
+                          value={String(formState.invoice_prefix ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, invoice_prefix: e.target.value }))
+                          }
+                          placeholder="POL-KL-"
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Enable GST">
+                        <StatusToggle
+                          checked={Boolean(formState.gst_enabled ?? true)}
+                          onChange={(next) => setFormState((p) => ({ ...p, gst_enabled: next }))}
+                          label="Enable GST"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="GST Percentage (%)" htmlFor="gst_percentage">
+                        <input
+                          id="gst_percentage"
+                          type="number"
+                          min={0}
+                          max={28}
+                          disabled={!Boolean(formState.gst_enabled ?? true)}
+                          value={Number(formState.gst_percentage ?? 18)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              gst_percentage: Math.max(0, Number(e.target.value) || 0),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Company GSTIN" htmlFor="company_gstin">
+                        <input
+                          id="company_gstin"
+                          value={String(formState.company_gstin ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, company_gstin: e.target.value.toUpperCase() }))
+                          }
+                          placeholder="32AABCM1234F1Z5"
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+                  </div>
+                ) : selectedSection.id === "ocr-configuration" ? (
+                  <div className="space-y-6">
+                    <SettingsGroup
+                      title="OCR Engine"
+                      description="Certificate text extraction settings for uploaded PUC images and PDFs."
+                    >
+                      <SettingsRow label="Enable Certificate OCR">
+                        <StatusToggle
+                          checked={Boolean(formState.ocr_enabled ?? true)}
+                          onChange={(next) => setFormState((p) => ({ ...p, ocr_enabled: next }))}
+                          label="Enable Certificate OCR"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="OCR Provider" htmlFor="ocr_provider">
+                        <select
+                          id="ocr_provider"
+                          value={String(formState.provider ?? "RapidOCR")}
+                          onChange={(e) => setFormState((p) => ({ ...p, provider: e.target.value }))}
+                          className={INPUT_CLASS}
+                        >
+                          <option value="RapidOCR">RapidOCR (Local Offline ONNX)</option>
+                          <option value="PyPDF+RapidOCR">PyPDF + RapidOCR Hybrid</option>
+                        </select>
+                      </SettingsRow>
+                      <SettingsRow label="Auto-Extract on Upload">
+                        <StatusToggle
+                          checked={Boolean(formState.auto_extract_on_upload ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, auto_extract_on_upload: next }))
+                          }
+                          label="Auto-Extract on Upload"
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup
+                      title="Upload & Retry Limits"
+                      description="File constraints and retry thresholds for certificate scanning."
+                      isLast
+                    >
+                      <SettingsRow label="Max Upload Size (MB)" htmlFor="max_file_size_mb">
+                        <input
+                          id="max_file_size_mb"
+                          type="number"
+                          min={1}
+                          max={50}
+                          value={Number(formState.max_file_size_mb ?? 10)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              max_file_size_mb: Math.max(1, Number(e.target.value) || 1),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Allowed Formats" htmlFor="allowed_formats">
+                        <input
+                          id="allowed_formats"
+                          value={String(formState.allowed_formats ?? "PDF, JPG, PNG")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, allowed_formats: e.target.value }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Max Retries" htmlFor="max_retries">
+                        <input
+                          id="max_retries"
+                          type="number"
+                          min={0}
+                          max={5}
+                          value={Number(formState.max_retries ?? 2)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              max_retries: Math.max(0, Number(e.target.value) || 0),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Confidence Threshold" htmlFor="confidence_threshold">
+                        <input
+                          id="confidence_threshold"
+                          type="number"
+                          step="0.05"
+                          min={0.1}
+                          max={1}
+                          value={Number(formState.confidence_threshold ?? 0.75)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              confidence_threshold: Math.min(1, Math.max(0.1, Number(e.target.value) || 0.75)),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+                  </div>
+                ) : selectedSection.id === "notification-templates" ? (
+                  <div className="space-y-6">
+                    <SettingsGroup
+                      title="Delivery Channels"
+                      description="Enable or disable outbound notification channels for platform alerts."
+                    >
+                      <SettingsRow label="WhatsApp Notifications">
+                        <StatusToggle
+                          checked={Boolean(formState.whatsapp_notifications ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, whatsapp_notifications: next }))
+                          }
+                          label="WhatsApp Notifications"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Email Notifications">
+                        <StatusToggle
+                          checked={Boolean(formState.email_notifications ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, email_notifications: next }))
+                          }
+                          label="Email Notifications"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="SMS Fallback">
+                        <StatusToggle
+                          checked={Boolean(formState.sms_fallback ?? false)}
+                          onChange={(next) => setFormState((p) => ({ ...p, sms_fallback: next }))}
+                          label="SMS Fallback"
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup
+                      title="Message Templates"
+                      description="Supported placeholders: {organisation}, {plan}, {days}, {amount}, {reference}."
+                      isLast
+                    >
+                      <SettingsRow
+                        label="Subscription Expiry"
+                        htmlFor="subscription_expiry_template"
                       >
-                        Configuration Value
-                      </label>
-                      <input
-                        id="section_note"
-                        value={String(formState.value ?? "")}
-                        onChange={(e) => setFormState((p) => ({ ...p, value: e.target.value }))}
-                        className="h-10 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none sm:col-span-8"
-                      />
-                    </div>
+                        <textarea
+                          id="subscription_expiry_template"
+                          rows={3}
+                          value={String(formState.subscription_expiry_template ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              subscription_expiry_template: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Payment Receipt" htmlFor="payment_receipt_template">
+                        <textarea
+                          id="payment_receipt_template"
+                          rows={3}
+                          value={String(formState.payment_receipt_template ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              payment_receipt_template: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none"
+                        />
+                      </SettingsRow>
+                      <SettingsRow
+                        label="Account Activation"
+                        htmlFor="account_activation_template"
+                      >
+                        <textarea
+                          id="account_activation_template"
+                          rows={2}
+                          value={String(formState.account_activation_template ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              account_activation_template: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none"
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+                  </div>
+                ) : selectedSection.id === "admin-accounts" ? (
+                  <div className="space-y-6">
+                    <SettingsGroup
+                      title="Super Admin Governance"
+                      description="Control platform-level administrator accounts and approval rules."
+                    >
+                      <SettingsRow label="Allow Multiple Super Admins">
+                        <StatusToggle
+                          checked={Boolean(formState.allow_multiple_superadmins ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, allow_multiple_superadmins: next }))
+                          }
+                          label="Allow Multiple Super Admins"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Require Invite Approval">
+                        <StatusToggle
+                          checked={Boolean(formState.require_invite_approval ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, require_invite_approval: next }))
+                          }
+                          label="Require Invite Approval"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Max Super Admins" htmlFor="max_superadmins">
+                        <input
+                          id="max_superadmins"
+                          type="number"
+                          min={1}
+                          max={25}
+                          value={Number(formState.max_superadmins ?? 5)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              max_superadmins: Math.max(1, Number(e.target.value) || 1),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup
+                      title="Centre Role Defaults"
+                      description="Default desk role and audit settings for organisation staff."
+                      isLast
+                    >
+                      <SettingsRow label="Default Staff Role" htmlFor="default_desk_role">
+                        <select
+                          id="default_desk_role"
+                          value={String(formState.default_desk_role ?? "Operator")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, default_desk_role: e.target.value }))
+                          }
+                          className={INPUT_CLASS}
+                        >
+                          <option value="Operator">Operator</option>
+                          <option value="Manager">Manager</option>
+                          <option value="Owner">Owner</option>
+                        </select>
+                      </SettingsRow>
+                      <SettingsRow label="Allow Owners to Manage Staff">
+                        <StatusToggle
+                          checked={Boolean(formState.allow_owner_staff_management ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, allow_owner_staff_management: next }))
+                          }
+                          label="Allow Owners to Manage Staff"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Audit Admin Actions">
+                        <StatusToggle
+                          checked={Boolean(formState.audit_admin_actions ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, audit_admin_actions: next }))
+                          }
+                          label="Audit Admin Actions"
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+                  </div>
+                ) : selectedSection.id === "security" ? (
+                  <div className="space-y-6">
+                    <SettingsGroup
+                      title="Authentication & Password Policy"
+                      description="Baseline password rules and login rate limits for all accounts."
+                    >
+                      <SettingsRow label="Minimum Password Length" htmlFor="min_password_length">
+                        <input
+                          id="min_password_length"
+                          type="number"
+                          min={6}
+                          max={32}
+                          value={Number(formState.min_password_length ?? 8)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              min_password_length: Math.max(6, Number(e.target.value) || 8),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Require MFA for Super Admins">
+                        <StatusToggle
+                          checked={Boolean(formState.require_mfa_superadmin ?? false)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, require_mfa_superadmin: next }))
+                          }
+                          label="Require MFA for Super Admins"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Max Login Attempts / Min" htmlFor="max_login_attempts">
+                        <input
+                          id="max_login_attempts"
+                          type="number"
+                          min={3}
+                          max={30}
+                          value={Number(formState.max_login_attempts ?? 10)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              max_login_attempts: Math.max(3, Number(e.target.value) || 10),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup
+                      title="Session & JWT Lifetimes"
+                      description="Access and refresh token durations enforced across web sessions."
+                      isLast
+                    >
+                      <SettingsRow label="Access Token Expiry (Mins)" htmlFor="access_token_minutes">
+                        <input
+                          id="access_token_minutes"
+                          type="number"
+                          min={5}
+                          max={120}
+                          value={Number(formState.access_token_minutes ?? 15)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              access_token_minutes: Math.max(5, Number(e.target.value) || 15),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Refresh Token Expiry (Days)" htmlFor="refresh_token_days">
+                        <input
+                          id="refresh_token_days"
+                          type="number"
+                          min={1}
+                          max={30}
+                          value={Number(formState.refresh_token_days ?? 7)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              refresh_token_days: Math.max(1, Number(e.target.value) || 7),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Single Active Session Only">
+                        <StatusToggle
+                          checked={Boolean(formState.single_session_only ?? false)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, single_session_only: next }))
+                          }
+                          label="Single Active Session Only"
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+                  </div>
+                ) : selectedSection.id === "backup-retention" ? (
+                  <div className="space-y-6">
+                    <SettingsGroup
+                      title="Automated Backups"
+                      description="PostgreSQL database snapshot schedule and timing."
+                    >
+                      <SettingsRow label="Enable Automated Backups">
+                        <StatusToggle
+                          checked={Boolean(formState.auto_backup_enabled ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, auto_backup_enabled: next }))
+                          }
+                          label="Enable Automated Backups"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Backup Frequency" htmlFor="backup_frequency">
+                        <select
+                          id="backup_frequency"
+                          disabled={!Boolean(formState.auto_backup_enabled ?? true)}
+                          value={String(formState.backup_frequency ?? "Daily")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, backup_frequency: e.target.value }))
+                          }
+                          className={INPUT_CLASS}
+                        >
+                          <option value="Daily">Daily</option>
+                          <option value="Weekly">Weekly</option>
+                          <option value="Monthly">Monthly</option>
+                        </select>
+                      </SettingsRow>
+                      <SettingsRow label="Backup Time (UTC)" htmlFor="backup_time_utc">
+                        <input
+                          id="backup_time_utc"
+                          type="time"
+                          disabled={!Boolean(formState.auto_backup_enabled ?? true)}
+                          value={String(formState.backup_time_utc ?? "02:00")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, backup_time_utc: e.target.value }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup
+                      title="Data Retention Policies"
+                      description="How long soft-deleted accounts, logs, and documents are retained."
+                      isLast
+                    >
+                      <SettingsRow
+                        label="Deleted User Retention (Days)"
+                        htmlFor="deleted_user_retention_days"
+                      >
+                        <input
+                          id="deleted_user_retention_days"
+                          type="number"
+                          min={7}
+                          max={365}
+                          value={Number(formState.deleted_user_retention_days ?? 30)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              deleted_user_retention_days: Math.max(7, Number(e.target.value) || 30),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow
+                        label="Audit Log Retention (Days)"
+                        htmlFor="audit_log_retention_days"
+                      >
+                        <input
+                          id="audit_log_retention_days"
+                          type="number"
+                          min={30}
+                          max={730}
+                          value={Number(formState.audit_log_retention_days ?? 90)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              audit_log_retention_days: Math.max(30, Number(e.target.value) || 90),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                      <SettingsRow
+                        label="PUC Document Retention (Years)"
+                        htmlFor="puc_document_retention_years"
+                      >
+                        <input
+                          id="puc_document_retention_years"
+                          type="number"
+                          min={1}
+                          max={10}
+                          value={Number(formState.puc_document_retention_years ?? 3)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              puc_document_retention_years: Math.max(1, Number(e.target.value) || 3),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    <SettingsGroup
+                      title="Support Desk Defaults"
+                      description="Ticket intake, default priority, and response SLA targets."
+                    >
+                      <SettingsRow label="Enable Support Portal">
+                        <StatusToggle
+                          checked={Boolean(formState.support_portal_enabled ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, support_portal_enabled: next }))
+                          }
+                          label="Enable Support Portal"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Default Ticket Priority" htmlFor="default_priority">
+                        <select
+                          id="default_priority"
+                          value={String(formState.default_priority ?? "Medium")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, default_priority: e.target.value }))
+                          }
+                          className={INPUT_CLASS}
+                        >
+                          <option value="Low">Low</option>
+                          <option value="Medium">Medium</option>
+                          <option value="High">High</option>
+                          <option value="Urgent">Urgent</option>
+                        </select>
+                      </SettingsRow>
+                      <SettingsRow label="SLA Response Target (Hours)" htmlFor="sla_response_hours">
+                        <input
+                          id="sla_response_hours"
+                          type="number"
+                          min={1}
+                          max={168}
+                          value={Number(formState.sla_response_hours ?? 24)}
+                          onChange={(e) =>
+                            setFormState((p) => ({
+                              ...p,
+                              sla_response_hours: Math.max(1, Number(e.target.value) || 24),
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
+
+                    <SettingsGroup
+                      title="Categories & Escalation"
+                      description="Comma-separated ticket categories and escalation routing."
+                      isLast
+                    >
+                      <SettingsRow label="Ticket Categories" htmlFor="ticket_categories">
+                        <textarea
+                          id="ticket_categories"
+                          rows={2}
+                          value={String(formState.categories ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, categories: e.target.value }))
+                          }
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm text-[#111827] focus:border-[#104D45] focus:bg-white focus:outline-none"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Auto-Escalate Urgent Tickets">
+                        <StatusToggle
+                          checked={Boolean(formState.auto_escalate_urgent ?? true)}
+                          onChange={(next) =>
+                            setFormState((p) => ({ ...p, auto_escalate_urgent: next }))
+                          }
+                          label="Auto-Escalate Urgent Tickets"
+                        />
+                      </SettingsRow>
+                      <SettingsRow label="Escalation Email" htmlFor="escalation_email">
+                        <input
+                          id="escalation_email"
+                          type="email"
+                          value={String(formState.escalation_email ?? "")}
+                          onChange={(e) =>
+                            setFormState((p) => ({ ...p, escalation_email: e.target.value }))
+                          }
+                          placeholder="support@polcrm.in"
+                          className={INPUT_CLASS}
+                        />
+                      </SettingsRow>
+                    </SettingsGroup>
                   </div>
                 )}
 

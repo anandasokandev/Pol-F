@@ -930,7 +930,7 @@ export function OrganisationsView() {
                       setPaymentReference(`PAY-${Date.now().toString().slice(-6)}`);
                     }
                   }}
-                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#111827]"
                 >
                   <option value="">Assign later (no subscription yet)</option>
                   {activePlans.map((p) => (
@@ -1252,7 +1252,7 @@ export function OrganisationsView() {
                           setSubPayAmount(String(base * mult));
                         }
                       }}
-                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#111827]"
                     >
                       <option value="">Select plan</option>
                       {activePlans.map((p) => (
@@ -1289,7 +1289,7 @@ export function OrganisationsView() {
                           }
                         }
                       }}
-                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#111827]"
                     >
                       {activePlans.find((item) => item.id === subPlanId)?.pricing_model !==
                       "Per-Centre" ? (
