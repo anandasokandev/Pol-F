@@ -1129,6 +1129,18 @@ export function PucRecordsView() {
                 </div>
               </div>
               <div>
+                <div className="text-xs text-[#6B7280]">Payment Mode</div>
+                <div className="font-medium text-[#111827]">
+                  {viewingRecord.payment_mode ?? "Cash"}
+                  {viewingRecord.payment_mode === "Split" ? (
+                    <span className="mt-0.5 block text-xs font-normal text-[#4B5563]">
+                      Cash: ₹{(viewingRecord.cash_amount ?? 0).toLocaleString("en-IN")} &bull; Online: ₹
+                      {(viewingRecord.online_amount ?? 0).toLocaleString("en-IN")}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              <div>
                 <div className="text-xs text-[#6B7280]">Status</div>
                 <div className="mt-0.5">
                   <PucStatusBadge status={viewingRecord.status} />

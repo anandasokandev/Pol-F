@@ -110,6 +110,9 @@ export function OwnerOverview() {
   const [fuelType, setFuelType] = React.useState<string>("Petrol");
   const [testFee, setTestFee] = React.useState<string>("100");
   const [isFeeManuallyEdited, setIsFeeManuallyEdited] = React.useState(false);
+  const [paymentMode, setPaymentMode] = React.useState<"Cash" | "UPI" | "Card" | "Split">("Cash");
+  const [cashAmount, setCashAmount] = React.useState<string>("");
+  const [onlineAmount, setOnlineAmount] = React.useState<string>("");
   const [status, setStatus] = React.useState<PucRecordStatus>("Passed");
   const [validUntil, setValidUntil] = React.useState<string>("");
   const [certificateNumber, setCertificateNumber] = React.useState<string>("");
@@ -267,6 +270,29 @@ export function OwnerOverview() {
       return;
     }
 
+    let resolvedCash = parsedFee;
+    let resolvedOnline = 0;
+    if (paymentMode === "UPI" || paymentMode === "Card") {
+      resolvedCash = 0;
+      resolvedOnline = parsedFee;
+    } else if (paymentMode === "Split") {
+      resolvedCash = Number(cashAmount || 0);
+      resolvedOnline = Number(onlineAmount || 0);
+      if (
+        Number.isNaN(resolvedCash) ||
+        Number.isNaN(resolvedOnline) ||
+        resolvedCash < 0 ||
+        resolvedOnline < 0
+      ) {
+        toast.error("Please enter valid Cash and Online amounts.");
+        return;
+      }
+      if (Math.abs(resolvedCash + resolvedOnline - parsedFee) > 0.01) {
+        toast.error(`Cash (₹${resolvedCash}) + Online (₹${resolvedOnline}) must equal Test Fee (₹${parsedFee}).`);
+        return;
+      }
+    }
+
     await createPucMutation.mutateAsync({
       customer_name: customerName.trim(),
       customer_phone: cleanPhone.startsWith("91") ? `+${cleanPhone}` : `+91${cleanPhone}`,
@@ -277,6 +303,9 @@ export function OwnerOverview() {
       fuel_type: fuelType,
       certificate_number: certificateNumber.trim() || null,
       test_fee: parsedFee,
+      payment_mode: paymentMode,
+      cash_amount: resolvedCash,
+      online_amount: resolvedOnline,
       status,
       valid_until: validUntil ? new Date(validUntil).toISOString() : null,
       notes: notes.trim() || null,
@@ -288,6 +317,9 @@ export function OwnerOverview() {
     setCertificateNumber("");
     setNotes("");
     setValidUntil("");
+    setPaymentMode("Cash");
+    setCashAmount("");
+    setOnlineAmount("");
   };
 
   if (isSessionLoading || !user || user.is_superadmin) {
@@ -865,6 +897,90 @@ export function OwnerOverview() {
                             className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#111827] outline-none focus:border-[#104D45]"
                           />
                         </div>
+
+                        <div>
+                          <label
+                            htmlFor="puc-payment-mode"
+                            className="mb-1 block text-xs font-medium text-[#374151]"
+                          >
+                            Payment Mode
+                          </label>
+                          <select
+                            id="puc-payment-mode"
+                            value={paymentMode}
+                            onChange={(e) => {
+                              const mode = e.target.value as "Cash" | "UPI" | "Card" | "Split";
+                              setPaymentMode(mode);
+                              if (mode === "Split") {
+                                const total = Number(testFee) || 0;
+                                const half = Math.floor(total / 2);
+                                setCashAmount(String(half));
+                                setOnlineAmount(String(total - half));
+                              }
+                            }}
+                            className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#111827] outline-none focus:border-[#104D45]"
+                          >
+                            <option value="Cash">Cash (In Hand)</option>
+                            <option value="UPI">UPI / Online</option>
+                            <option value="Card">Card</option>
+                            <option value="Split">Split (Cash + Online)</option>
+                          </select>
+                        </div>
+
+                        {paymentMode === "Split" ? (
+                          <>
+                            <div>
+                              <label
+                                htmlFor="puc-cash-amount"
+                                className="mb-1 block text-xs font-medium text-[#374151]"
+                              >
+                                Cash Amount (₹)
+                              </label>
+                              <input
+                                id="puc-cash-amount"
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={cashAmount}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setCashAmount(val);
+                                  const total = Number(testFee) || 0;
+                                  const cash = Number(val);
+                                  if (!Number.isNaN(cash) && cash >= 0 && cash <= total) {
+                                    setOnlineAmount(String(total - cash));
+                                  }
+                                }}
+                                className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#111827] outline-none focus:border-[#104D45]"
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="puc-online-amount"
+                                className="mb-1 block text-xs font-medium text-[#374151]"
+                              >
+                                Online / UPI Amount (₹)
+                              </label>
+                              <input
+                                id="puc-online-amount"
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={onlineAmount}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setOnlineAmount(val);
+                                  const total = Number(testFee) || 0;
+                                  const online = Number(val);
+                                  if (!Number.isNaN(online) && online >= 0 && online <= total) {
+                                    setCashAmount(String(total - online));
+                                  }
+                                }}
+                                className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#111827] outline-none focus:border-[#104D45]"
+                              />
+                            </div>
+                          </>
+                        ) : null}
 
                         <div>
                           <label
