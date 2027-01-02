@@ -26,10 +26,14 @@ export interface PucRecordResponse {
   fuel_type: string | null;
   certificate_number: string | null;
   test_fee: number;
+  payment_mode?: "Cash" | "UPI" | "Card" | "Split";
+  cash_amount?: number;
+  online_amount?: number;
   status: PucRecordStatus;
   tested_at: string;
   valid_until: string | null;
   notes: string | null;
+  created_by_name?: string | null;
 }
 
 export interface OwnerOverviewResponse {
@@ -55,6 +59,9 @@ export interface PucRecordCreatePayload {
   fuel_type?: string | null;
   certificate_number?: string | null;
   test_fee: number;
+  payment_mode?: "Cash" | "UPI" | "Card" | "Split";
+  cash_amount?: number;
+  online_amount?: number;
   status: PucRecordStatus;
   valid_until?: string | null;
   notes?: string | null;
