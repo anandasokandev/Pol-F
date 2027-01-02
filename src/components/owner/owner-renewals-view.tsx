@@ -250,7 +250,9 @@ export function OwnerRenewalsView() {
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-3 text-xs font-medium text-[#111827] hover:bg-[#DCF7C5] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
                 >
                   <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45] sm:h-4 sm:w-4" />
-                  <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                  <span className="truncate">
+                    {activeCentre ? activeCentre.name : "All Centres"}
+                  </span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
                 </button>
               </DropdownMenuTrigger>
@@ -280,7 +282,7 @@ export function OwnerRenewalsView() {
         </div>
 
         {/* 5 Renewal Bucket Tabs */}
-        <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
+        <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: "due_today", label: "Due Today", count: data?.due_today_count ?? 0 },
@@ -340,7 +342,9 @@ export function OwnerRenewalsView() {
                 type="button"
                 className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span className="truncate">{vehicleType === "ALL" ? "Vehicle Type" : vehicleType}</span>
+                <span className="truncate">
+                  {vehicleType === "ALL" ? "Vehicle Type" : vehicleType}
+                </span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
@@ -366,7 +370,9 @@ export function OwnerRenewalsView() {
                 type="button"
                 className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span className="truncate">{followupFilter === "ALL" ? "Follow-up Status" : followupFilter}</span>
+                <span className="truncate">
+                  {followupFilter === "ALL" ? "Follow-up Status" : followupFilter}
+                </span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
@@ -555,7 +561,9 @@ export function OwnerRenewalsView() {
                             </DropdownMenu>
                             {rec.notes || rec.next_followup_at ? (
                               <div className="mt-1 space-y-0.5 text-[11px] text-[#6B7280]">
-                                {rec.notes ? <div className="max-w-[180px] truncate">{rec.notes}</div> : null}
+                                {rec.notes ? (
+                                  <div className="max-w-[180px] truncate">{rec.notes}</div>
+                                ) : null}
                                 {rec.next_followup_at ? (
                                   <div className="font-medium text-[#104D45]">
                                     Callback: {formatDate(rec.next_followup_at)}
@@ -820,8 +828,8 @@ export function OwnerRenewalsView() {
           >
             <div className="rounded-xl bg-[#F9FAFB] p-3 text-xs text-[#374151]">
               <div>
-                <strong>Customer:</strong> {renewTarget?.customer_name} ({renewTarget?.customer_phone}
-                )
+                <strong>Customer:</strong> {renewTarget?.customer_name} (
+                {renewTarget?.customer_phone})
               </div>
               <div className="mt-1">
                 <strong>Vehicle:</strong> {renewTarget?.rc_number} · {renewTarget?.vehicle_type} (

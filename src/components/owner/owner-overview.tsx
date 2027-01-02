@@ -355,7 +355,6 @@ export function OwnerOverview() {
           </div>
 
           <div className="flex w-full flex-wrap items-center gap-2 sm:gap-2.5 md:w-auto md:justify-end">
-
             {/* Period Selector */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -455,7 +454,7 @@ export function OwnerOverview() {
             {!isStaff ? (
               <div className="space-y-1.5">
                 <div className="relative">
-                  <div className="grid snap-x snap-mandatory auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+                  <div className="grid snap-x snap-mandatory [scrollbar-width:none] auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] sm:grid-flow-row sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
                     {/* Tests Card (Lime Gradient) */}
                     <div className="relative flex min-w-0 snap-start flex-col justify-between rounded-3xl bg-gradient-to-br from-[#B8F46A] via-[#A1E84A] to-[#87D62D] p-4 text-[#111827] shadow-xs lg:p-5">
                       <div className="flex items-start justify-between">
@@ -509,7 +508,9 @@ export function OwnerOverview() {
                         </span>
                       </div>
                       <div className="my-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
-                        {isLoading ? "—" : (overview?.renewals_due_count ?? 0).toLocaleString("en-IN")}
+                        {isLoading
+                          ? "—"
+                          : (overview?.renewals_due_count ?? 0).toLocaleString("en-IN")}
                       </div>
                       <div>
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
@@ -530,7 +531,9 @@ export function OwnerOverview() {
                         </span>
                       </div>
                       <div className="my-2.5 truncate text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
-                        {isLoading ? "—" : `₹${(overview?.surplus_total ?? 0).toLocaleString("en-IN")}`}
+                        {isLoading
+                          ? "—"
+                          : `₹${(overview?.surplus_total ?? 0).toLocaleString("en-IN")}`}
                       </div>
                       <div>
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:px-3 lg:text-xs">
@@ -556,88 +559,90 @@ export function OwnerOverview() {
               {/* Test Activity & Revenue Chart (hidden for Operator/staff and small screens) */}
               {!isStaff ? (
                 <div className="hidden min-w-0 flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:flex sm:p-6 lg:col-span-7">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-[#111827]">Test Activity &amp; Revenue</h2>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
-                    Monthly
-                    <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
-                  </span>
-                </div>
+                  <div className="mb-4 flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-[#111827]">
+                      Test Activity &amp; Revenue
+                    </h2>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
+                      Monthly
+                      <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                    </span>
+                  </div>
 
-                <div className="h-[220px] w-full sm:h-[260px]">
-                  {isLoading ? (
-                    <Skeleton className="h-full w-full rounded-2xl" />
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart
-                        data={overview?.activity_series ?? []}
-                        margin={{ top: 10, right: 10, left: -12, bottom: 0 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                        <XAxis
-                          dataKey="month"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fill: "#6B7280", fontSize: 12 }}
-                        />
-                        <YAxis
-                          yAxisId="left"
-                          axisLine={false}
-                          tickLine={false}
-                          allowDecimals={false}
-                          tick={{ fill: "#6B7280", fontSize: 12 }}
-                        />
-                        <YAxis
-                          yAxisId="right"
-                          orientation="right"
-                          axisLine={false}
-                          tickLine={false}
-                          tickFormatter={(val: number) =>
-                            val >= 1000 ? `₹${Math.round(val / 1000)}k` : `₹${val}`
-                          }
-                          tick={{ fill: "#6B7280", fontSize: 12 }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            borderRadius: "12px",
-                            borderColor: "#E5E7EB",
-                            fontSize: "12px",
-                          }}
-                        />
-                        <Bar
-                          yAxisId="left"
-                          dataKey="tests"
-                          name="Tests"
-                          fill="#9EE647"
-                          radius={[8, 8, 0, 0]}
-                          maxBarSize={44}
-                        />
-                        <Line
-                          yAxisId="right"
-                          type="monotone"
-                          dataKey="revenue"
-                          name="Revenue (₹)"
-                          stroke="#104D45"
-                          strokeWidth={2.5}
-                          dot={{ r: 4, fill: "#FFFFFF", stroke: "#104D45", strokeWidth: 2 }}
-                          activeDot={{ r: 6 }}
-                        />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
+                  <div className="h-[220px] w-full sm:h-[260px]">
+                    {isLoading ? (
+                      <Skeleton className="h-full w-full rounded-2xl" />
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart
+                          data={overview?.activity_series ?? []}
+                          margin={{ top: 10, right: 10, left: -12, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                          <XAxis
+                            dataKey="month"
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fill: "#6B7280", fontSize: 12 }}
+                          />
+                          <YAxis
+                            yAxisId="left"
+                            axisLine={false}
+                            tickLine={false}
+                            allowDecimals={false}
+                            tick={{ fill: "#6B7280", fontSize: 12 }}
+                          />
+                          <YAxis
+                            yAxisId="right"
+                            orientation="right"
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={(val: number) =>
+                              val >= 1000 ? `₹${Math.round(val / 1000)}k` : `₹${val}`
+                            }
+                            tick={{ fill: "#6B7280", fontSize: 12 }}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              borderRadius: "12px",
+                              borderColor: "#E5E7EB",
+                              fontSize: "12px",
+                            }}
+                          />
+                          <Bar
+                            yAxisId="left"
+                            dataKey="tests"
+                            name="Tests"
+                            fill="#9EE647"
+                            radius={[8, 8, 0, 0]}
+                            maxBarSize={44}
+                          />
+                          <Line
+                            yAxisId="right"
+                            type="monotone"
+                            dataKey="revenue"
+                            name="Revenue (₹)"
+                            stroke="#104D45"
+                            strokeWidth={2.5}
+                            dot={{ r: 4, fill: "#FFFFFF", stroke: "#104D45", strokeWidth: 2 }}
+                            activeDot={{ r: 6 }}
+                          />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
 
-                <div className="mt-4 flex items-center justify-center gap-6 text-xs font-medium text-[#4B5563]">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="h-2.5 w-5 rounded-sm bg-[#9EE647]" />
-                    Tests
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full border-2 border-[#104D45] bg-white" />
-                    Revenue
-                  </span>
+                  <div className="mt-4 flex items-center justify-center gap-6 text-xs font-medium text-[#4B5563]">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2.5 w-5 rounded-sm bg-[#9EE647]" />
+                      Tests
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full border-2 border-[#104D45] bg-white" />
+                      Revenue
+                    </span>
+                  </div>
                 </div>
-              </div>
               ) : null}
 
               {/* PUC Entry Card */}

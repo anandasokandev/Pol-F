@@ -170,19 +170,19 @@ export function SuperAdminOverview() {
 
           {/* Title & Action Controls */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+            <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
               Platform Overview
             </h1>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+                    className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm"
                   >
-                    <span>{period}</span>
-                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                    <span className="truncate">{period}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -197,125 +197,152 @@ export function SuperAdminOverview() {
               <button
                 type="button"
                 onClick={() => toast.info("Exporting overview...")}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+                className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2 text-[11px] font-medium whitespace-nowrap text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Download className="h-4 w-4 text-[#374151]" />
+                <Download className="h-3.5 w-3.5 shrink-0 text-[#374151] sm:h-4 sm:w-4" />
                 <span>Export</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => overviewQuery.refetch()}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] py-1.5 pr-4 pl-1.5 text-sm font-medium text-white transition-colors hover:bg-[#0B3B35]"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#104D45] px-2.5 text-[11px] font-medium whitespace-nowrap text-white transition-colors hover:bg-[#0B3B35] sm:h-10 sm:w-auto sm:gap-2 sm:py-1.5 sm:pr-4 sm:pl-1.5 sm:text-sm"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#9AE643] text-[#104D45]">
+                <span className="hidden h-7 w-7 items-center justify-center rounded-full bg-[#9AE643] text-[#104D45] sm:flex">
                   <Filter className="h-3.5 w-3.5" />
                 </span>
+                <Filter className="h-3.5 w-3.5 text-[#9AE643] sm:hidden" />
                 <span>Filter</span>
               </button>
             </div>
           </div>
 
           {overviewQuery.isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
               {Array.from({ length: 4 }).map((_, idx) => (
                 <Skeleton key={idx} className="h-36 rounded-2xl" />
               ))}
             </div>
           ) : (
-            <section
-              aria-label="Platform metrics"
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-            >
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#A6F04D] via-[#92E53B] to-[#7CD92B] p-5 text-[#111827] shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-semibold text-[#111827]/90">
-                    Total Organisations
-                  </span>
-                  <Link
-                    href="/superadmin/organisations"
-                    aria-label="View organisations"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111827] shadow-xs transition-transform hover:scale-105"
-                  >
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                </div>
-                <div className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                  {(data?.total_organisations ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-medium text-[#111827]">
-                  <TrendingUp className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
-                  <span>Registered organisations</span>
-                </div>
-              </div>
+            <div className="space-y-1.5">
+              <div className="relative">
+                <section
+                  aria-label="Platform metrics"
+                  className="grid snap-x snap-mandatory [scrollbar-width:none] auto-cols-[minmax(175px,72%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] sm:grid-flow-row sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+                >
+                  <div className="relative min-w-0 snap-start overflow-hidden rounded-2xl bg-gradient-to-br from-[#A6F04D] via-[#92E53B] to-[#7CD92B] p-4 text-[#111827] shadow-xs lg:p-5">
+                    <div className="flex items-start justify-between">
+                      <span className="text-xs font-semibold text-[#111827]/90 sm:text-sm">
+                        Total Organisations
+                      </span>
+                      <Link
+                        href="/superadmin/organisations"
+                        aria-label="View organisations"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#111827] shadow-xs transition-transform hover:scale-105 lg:h-9 lg:w-9"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                    <div className="mt-2.5 text-2xl font-bold tracking-tight lg:mt-3 lg:text-4xl">
+                      {(data?.total_organisations ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-medium text-[#111827] lg:mt-4 lg:gap-1.5 lg:px-3 lg:text-xs">
+                      <TrendingUp
+                        className="h-3 w-3 text-[#15803D] lg:h-3.5 lg:w-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>Registered orgs</span>
+                    </div>
+                  </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-semibold text-[#374151]">Active Centres</span>
-                  <Link
-                    href="/superadmin/centres"
-                    aria-label="View active centres"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] transition-colors hover:bg-[#F9FAFB]"
-                  >
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                </div>
-                <div className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl">
-                  {(data?.active_centres ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#ECFCCB] px-3 py-1 text-xs font-medium text-[#374151]">
-                  <Car className="h-3.5 w-3.5 text-[#104D45]" aria-hidden="true" />
-                  <span>Pollution testing centres</span>
-                </div>
-              </div>
+                  <div className="min-w-0 snap-start rounded-2xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                    <div className="flex items-start justify-between">
+                      <span className="text-xs font-semibold text-[#374151] sm:text-sm">
+                        Active Centres
+                      </span>
+                      <Link
+                        href="/superadmin/centres"
+                        aria-label="View active centres"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] transition-colors hover:bg-[#F9FAFB] lg:h-9 lg:w-9"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                    <div className="mt-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:mt-3 lg:text-4xl">
+                      {(data?.active_centres ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-[#ECFCCB] px-2.5 py-1 text-[11px] font-medium text-[#374151] lg:mt-4 lg:gap-1.5 lg:px-3 lg:text-xs">
+                      <Car
+                        className="h-3 w-3 text-[#104D45] lg:h-3.5 lg:w-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>Testing centres</span>
+                    </div>
+                  </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-semibold text-[#374151]">MRR</span>
-                  <Link
-                    href="/superadmin/subscriptions"
-                    aria-label="View MRR details"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] transition-colors hover:bg-[#F9FAFB]"
-                  >
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                </div>
-                <div className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl">
-                  ₹{(data?.mrr ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#ECFCCB] px-3 py-1 text-xs font-medium text-[#374151]">
-                  <Layers className="h-3.5 w-3.5 text-[#104D45]" aria-hidden="true" />
-                  <span>Monthly recurring revenue</span>
-                </div>
-              </div>
+                  <div className="min-w-0 snap-start rounded-2xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                    <div className="flex items-start justify-between">
+                      <span className="text-xs font-semibold text-[#374151] sm:text-sm">MRR</span>
+                      <Link
+                        href="/superadmin/subscriptions"
+                        aria-label="View MRR details"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] transition-colors hover:bg-[#F9FAFB] lg:h-9 lg:w-9"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                    <div className="mt-2.5 truncate text-2xl font-bold tracking-tight text-[#111827] lg:mt-3 lg:text-4xl">
+                      ₹{(data?.mrr ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-[#ECFCCB] px-2.5 py-1 text-[11px] font-medium text-[#374151] lg:mt-4 lg:gap-1.5 lg:px-3 lg:text-xs">
+                      <Layers
+                        className="h-3 w-3 text-[#104D45] lg:h-3.5 lg:w-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>Monthly revenue</span>
+                    </div>
+                  </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-semibold text-[#374151]">
-                    Expiring Subscriptions
-                  </span>
-                  <Link
-                    href="/superadmin/subscriptions"
-                    aria-label="View expiring subscriptions"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] transition-colors hover:bg-[#F9FAFB]"
-                  >
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                </div>
-                <div className="mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl">
-                  {(data?.expiring_subscriptions ?? 0).toLocaleString("en-IN")}
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#ECFCCB] px-3 py-1 text-xs font-medium text-[#374151]">
-                  <Calendar className="h-3.5 w-3.5 text-[#104D45]" aria-hidden="true" />
-                  <span>Due in 30 days</span>
-                </div>
+                  <div className="min-w-0 snap-start rounded-2xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs lg:p-5">
+                    <div className="flex items-start justify-between">
+                      <span className="text-xs font-semibold text-[#374151] sm:text-sm">
+                        Expiring Subs
+                      </span>
+                      <Link
+                        href="/superadmin/subscriptions"
+                        aria-label="View expiring subscriptions"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] transition-colors hover:bg-[#F9FAFB] lg:h-9 lg:w-9"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                    <div className="mt-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:mt-3 lg:text-4xl">
+                      {(data?.expiring_subscriptions ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-[#ECFCCB] px-2.5 py-1 text-[11px] font-medium text-[#374151] lg:mt-4 lg:gap-1.5 lg:px-3 lg:text-xs">
+                      <Calendar
+                        className="h-3 w-3 text-[#104D45] lg:h-3.5 lg:w-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>Due in 30 days</span>
+                    </div>
+                  </div>
+                </section>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#F4F6F6] to-transparent sm:hidden"
+                />
               </div>
-            </section>
+              <div className="flex items-center justify-end gap-1 pr-1 text-[11px] font-medium text-[#6B7280] sm:hidden">
+                <span>Swipe for more</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </div>
+            </div>
           )}
 
           {/* Charts Row */}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs lg:col-span-7">
+            <div className="min-w-0 rounded-2xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-5 lg:col-span-7">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-base font-bold text-[#111827] sm:text-lg">
                   Organisation Growth &amp; MRR

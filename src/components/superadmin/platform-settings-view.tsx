@@ -205,17 +205,17 @@ export function PlatformSettingsView() {
         <div className="w-full space-y-6 px-4 py-5 sm:px-6 lg:px-8">
           <SuperAdminHeader activeTab="settings" />
 
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
             Platform Settings
           </h1>
 
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-start">
             <div
               className={cn(
                 "transition-all duration-300 ease-out motion-reduce:transition-none",
                 isInnerOpen
-                  ? "flex w-full shrink-0 flex-col gap-2.5 lg:w-[270px]"
-                  : "grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                  ? "flex w-full shrink-0 flex-row gap-2 overflow-x-auto pb-1 lg:w-[270px] lg:flex-col lg:gap-2.5 lg:overflow-visible lg:pb-0"
+                  : "grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
               )}
             >
               {SETTINGS_SECTIONS.map((section) => {
@@ -229,7 +229,7 @@ export function PlatformSettingsView() {
                       type="button"
                       onClick={() => openSection(section.id)}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition-all duration-200 motion-reduce:transition-none",
+                        "flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-left text-xs font-semibold whitespace-nowrap transition-all duration-200 motion-reduce:transition-none sm:px-4 sm:py-2.5 sm:text-sm lg:w-full lg:gap-3 lg:py-3 lg:whitespace-normal",
                         isActive
                           ? "bg-[#104D45] text-white shadow-xs"
                           : "border border-[#E5E7EB]/80 bg-white text-[#111827] hover:bg-[#F9FAFB]"
@@ -252,7 +252,7 @@ export function PlatformSettingsView() {
                     key={section.id}
                     type="button"
                     onClick={() => openSection(section.id)}
-                    className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB]/80 bg-white p-6 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#104D45]/30 hover:shadow-md motion-reduce:transition-none"
+                    className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB]/80 bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#104D45]/30 hover:shadow-md motion-reduce:transition-none sm:p-6"
                   >
                     <div className="flex w-full items-start justify-between">
                       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF9D6] text-[#111827]">
@@ -279,12 +279,14 @@ export function PlatformSettingsView() {
               <section
                 aria-label={`${selectedSection.title} settings`}
                 className={cn(
-                  "flex-1 rounded-2xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs transition-all duration-300 ease-out motion-reduce:transition-none",
+                  "min-w-0 flex-1 rounded-2xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs transition-all duration-300 ease-out motion-reduce:transition-none sm:p-6",
                   panelVisible ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0"
                 )}
               >
-                <div className="mb-6 flex items-center justify-between border-b border-[#F3F4F6] pb-4">
-                  <h2 className="text-xl font-bold text-[#111827]">{selectedSection.title}</h2>
+                <div className="mb-4 flex items-center justify-between border-b border-[#F3F4F6] pb-3 sm:mb-6 sm:pb-4">
+                  <h2 className="text-lg font-bold text-[#111827] sm:text-xl">
+                    {selectedSection.title}
+                  </h2>
                   <button
                     type="button"
                     onClick={closeSection}

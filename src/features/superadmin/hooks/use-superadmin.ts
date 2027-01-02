@@ -76,7 +76,12 @@ export function useUpdateOrganisation() {
       payload,
     }: {
       id: string;
-      payload: { name?: string; owner_name?: string; owner_phone?: string; owner_email?: string | null };
+      payload: {
+        name?: string;
+        owner_name?: string;
+        owner_phone?: string;
+        owner_email?: string | null;
+      };
     }) => superAdminService.updateOrganisation(id, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: superAdminKeys.all });

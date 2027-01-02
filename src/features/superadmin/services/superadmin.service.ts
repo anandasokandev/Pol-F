@@ -57,7 +57,12 @@ export const superAdminService = {
 
   async updateOrganisation(
     id: string,
-    payload: { name?: string; owner_name?: string; owner_phone?: string; owner_email?: string | null }
+    payload: {
+      name?: string;
+      owner_name?: string;
+      owner_phone?: string;
+      owner_email?: string | null;
+    }
   ): Promise<OrganisationSummary> {
     const res = await apiClient.patch<SuccessResponse<OrganisationSummary>>(
       `/superadmin/organisations/${id}`,

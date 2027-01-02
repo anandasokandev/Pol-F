@@ -94,10 +94,7 @@ export function PlansView() {
 
   const counts = plansQuery.data?.counts ?? { All: 0, Active: 0, Archived: 0 };
   const plans = React.useMemo(() => plansQuery.data?.data ?? [], [plansQuery.data?.data]);
-  const customEnterprisePlan = React.useMemo(
-    () => plans.find((p) => p.is_custom) ?? null,
-    [plans]
-  );
+  const customEnterprisePlan = React.useMemo(() => plans.find((p) => p.is_custom) ?? null, [plans]);
 
   const statusTabs: { id: StatusTab; label: string; count: number }[] = [
     { id: "All", label: "All Plans", count: counts.All ?? 0 },
@@ -135,12 +132,12 @@ export function PlansView() {
           <SuperAdminHeader activeTab="plans" />
 
           {/* Header & Actions */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
               Subscription Plans
             </h1>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -152,10 +149,10 @@ export function PlansView() {
                     setCreateOpen(true);
                   }
                 }}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-medium whitespace-nowrap text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Building2 className="h-4 w-4 text-[#374151]" />
-                <span>Custom Enterprise Plan</span>
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-[#374151] sm:h-4 sm:w-4" />
+                <span>Custom Enterprise</span>
               </button>
 
               <button
@@ -164,16 +161,16 @@ export function PlansView() {
                   setCreateCustom(false);
                   setCreateOpen(true);
                 }}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3B35]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#104D45] px-3 text-[11px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#0B3B35] sm:h-10 sm:gap-2 sm:px-5 sm:text-sm"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                 <span>Create Plan</span>
               </button>
             </div>
           </div>
 
           {/* 3 Status Summary Pills */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
             {statusTabs.map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
@@ -186,16 +183,16 @@ export function PlansView() {
                   }}
                   className={
                     isSelected
-                      ? "inline-flex items-center gap-4 rounded-full bg-[#104D45] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors"
-                      : "inline-flex items-center gap-4 rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB]"
+                      ? "inline-flex shrink-0 items-center gap-2 rounded-full bg-[#104D45] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors sm:gap-4 sm:px-5 sm:py-2.5 sm:text-sm"
+                      : "inline-flex shrink-0 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB] sm:gap-4 sm:px-5 sm:py-2.5 sm:text-sm"
                   }
                 >
                   <span>{tab.label}</span>
                   <span
                     className={
                       isSelected
-                        ? "rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#111827]"
-                        : "rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-xs font-bold text-[#111827]"
+                        ? "rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2.5 sm:text-xs"
+                        : "rounded-full bg-[#F3F4F6] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2.5 sm:text-xs"
                     }
                   >
                     {tab.count}
@@ -206,10 +203,10 @@ export function PlansView() {
           </div>
 
           {/* Search & Filters Bar */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-3 sm:p-3.5 lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4"
                 aria-hidden="true"
               />
               <input
@@ -218,19 +215,19 @@ export function PlansView() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search plans by name, features or limits"
                 aria-label="Search plans"
-                className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-4 pl-10 text-sm text-[#111827] placeholder:text-[#6B7280] focus:border-[#104D45] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#104D45] focus:bg-white focus:outline-none sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-sm font-medium text-[#111827] hover:bg-white"
+                    className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-xs font-medium text-[#111827] hover:bg-white sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
                   >
-                    <span>{cycleFilter}</span>
-                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                    <span className="truncate">{cycleFilter}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

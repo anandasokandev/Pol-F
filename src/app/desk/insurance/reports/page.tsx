@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { OwnerInsuranceView } from "@/components/owner/owner-insurance-view";
 
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function DeskInsuranceReportsPage() {
-  return <OwnerInsuranceView initialTab="Reports" />;
+  return (
+    <Suspense fallback={null}>
+      <OwnerInsuranceView initialTab="Reports" />
+    </Suspense>
+  );
 }

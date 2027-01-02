@@ -7,6 +7,7 @@ export interface AuthUser {
   is_active: boolean;
   desk_role?: "Owner" | "Manager" | "Operator" | null;
   assigned_centre_ids?: string[];
+  can_renew_insurance?: boolean;
   last_login_at: string | null;
   created_at: string;
   updated_at: string;

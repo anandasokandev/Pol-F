@@ -8,6 +8,7 @@ import type {
   DailyClosingSummary,
   FinanceTransaction,
   FinanceTransactionCreatePayload,
+  InsuranceAiQueryResponse,
   InsuranceActivityCreatePayload,
   InsuranceEnquiry,
   InsuranceEnquiryCreatePayload,
@@ -507,6 +508,17 @@ export const ownerService = {
   }): Promise<{ assigned_count: number }> {
     const res = await apiClient.post<SuccessResponse<{ assigned_count: number }>>(
       "/owner/insurance/renewals/bulk-assign",
+      payload
+    );
+    return res.data.data;
+  },
+
+  async askInsuranceAi(payload: {
+    question: string;
+    centre_id?: string | null;
+  }): Promise<InsuranceAiQueryResponse> {
+    const res = await apiClient.post<SuccessResponse<InsuranceAiQueryResponse>>(
+      "/owner/insurance/ai-query",
       payload
     );
     return res.data.data;

@@ -327,7 +327,9 @@ export function InsurancePoliciesTab({
                   className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-2.5 text-xs font-semibold text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
                   <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45]" />
-                  <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                  <span className="truncate">
+                    {activeCentre ? activeCentre.name : "All Centres"}
+                  </span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </DropdownMenuTrigger>

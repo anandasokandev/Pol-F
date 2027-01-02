@@ -323,7 +323,7 @@ export function OwnerFinanceView() {
         {/* 3 KPI Cards */}
         <div className="space-y-1.5">
           <div className="relative">
-            <div className="grid snap-x snap-mandatory auto-cols-[minmax(175px,72%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+            <div className="grid snap-x snap-mandatory [scrollbar-width:none] auto-cols-[minmax(175px,72%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] sm:grid-flow-row sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
               {/* Total Income */}
               <div className="flex min-w-0 snap-start items-center gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F9D4] text-[#104D45] sm:h-12 sm:w-12 sm:rounded-2xl">
@@ -383,7 +383,7 @@ export function OwnerFinanceView() {
         </div>
 
         {/* Full-Width 4-Tab Pill Bar (always same row) */}
-        <div className="flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+        <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1 overflow-x-auto rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1 whitespace-nowrap [-ms-overflow-style:none] sm:grid sm:grid-cols-4 [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: "all", label: "All Transactions" },

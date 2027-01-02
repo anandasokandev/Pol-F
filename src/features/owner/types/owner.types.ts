@@ -125,6 +125,7 @@ export interface OwnerStaffMember {
   role: string;
   assigned_centres: OwnerStaffCentreBadge[];
   all_centres: boolean;
+  can_renew_insurance?: boolean;
   status: string;
   last_active_at: string | null;
 }
@@ -145,6 +146,7 @@ export interface OwnerStaffCreatePayload {
   centre_ids: string[];
   password?: string | null;
   invite?: boolean;
+  can_renew_insurance?: boolean;
 }
 
 export interface OwnerStaffUpdatePayload {
@@ -152,6 +154,7 @@ export interface OwnerStaffUpdatePayload {
   phone: string;
   role: "Manager" | "Operator";
   centre_ids: string[];
+  can_renew_insurance?: boolean;
 }
 
 export interface OwnerIncomeExpensePoint {
@@ -440,6 +443,7 @@ export interface InsuranceEnquiry {
   assigned_to: string | null;
   followup_at: string | null;
   status: InsuranceEnquiryStatus;
+  lost_reason: string | null;
   is_overdue: boolean;
   notes: string | null;
   has_linked_customer: boolean;
@@ -460,6 +464,8 @@ export interface InsurancePolicy {
   policy_number: string | null;
   policy_type: string;
   premium_amount: number;
+  commission_pct: number;
+  commission_amount: number;
   expiry_date: string;
   od_expiry_date: string | null;
   tp_expiry_date: string | null;
@@ -467,6 +473,36 @@ export interface InsurancePolicy {
   document_name: string | null;
   status: string;
   notes: string | null;
+}
+
+export interface InsuranceAlertItem {
+  id: string;
+  severity: "critical" | "warning" | "info";
+  title: string;
+  detail: string;
+  target_tab: "Enquiries" | "Renewals";
+  staff_name?: string | null;
+}
+
+export interface InsuranceDailySummary {
+  calls_today: number;
+  whatsapp_today: number;
+  quotes_today: number;
+  converted_today: number;
+  new_enquiries_today: number;
+  overdue_now: number;
+}
+
+export interface InsuranceLostReasonPoint {
+  reason: string;
+  count: number;
+  premium_lost: number;
+}
+
+export interface InsuranceAiQueryResponse {
+  answer: string;
+  engine: "gemini" | "smart_engine";
+  highlights: string[];
 }
 
 export interface InsuranceOverviewResponse {
@@ -478,6 +514,10 @@ export interface InsuranceOverviewResponse {
   overdue_followups_count: number;
   active_policies_count: number;
   upcoming_renewals_count: number;
+  total_commission_earned: number;
+  alerts: InsuranceAlertItem[];
+  daily_summary: InsuranceDailySummary | null;
+  lost_reason_breakdown: InsuranceLostReasonPoint[];
   conversion_series: InsuranceConversionPoint[];
   pending_followups: InsuranceEnquiry[];
   upcoming_renewals: InsurancePolicy[];
@@ -503,6 +543,7 @@ export interface InsuranceEnquiryUpdatePayload {
   status?: InsuranceEnquiryStatus;
   assigned_to?: string | null;
   followup_at?: string | null;
+  lost_reason?: string | null;
   remark?: string | null;
 }
 
@@ -521,6 +562,8 @@ export interface InsurancePolicyCreatePayload {
   policy_number?: string | null;
   policy_type: string;
   premium_amount: number;
+  commission_pct?: number;
+  commission_amount?: number;
   expiry_date: string;
   od_expiry_date?: string | null;
   tp_expiry_date?: string | null;
@@ -532,6 +575,8 @@ export interface InsurancePolicyUpdatePayload {
   policy_number?: string | null;
   policy_type?: string;
   premium_amount?: number;
+  commission_pct?: number;
+  commission_amount?: number;
   expiry_date?: string;
   od_expiry_date?: string | null;
   tp_expiry_date?: string | null;

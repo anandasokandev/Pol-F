@@ -96,6 +96,8 @@ export function InsuranceAddPolicyView({
   const [policyNumber, setPolicyNumber] = React.useState("");
   const [policyType, setPolicyType] = React.useState("Comprehensive");
   const [premium, setPremium] = React.useState("");
+  const [commissionPct, setCommissionPct] = React.useState("");
+  const [commissionAmount, setCommissionAmount] = React.useState("");
 
   // Validity
   const todayStr = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
@@ -219,6 +221,8 @@ export function InsuranceAddPolicyView({
       policy_number: policyNumber.trim() || null,
       policy_type: policyType,
       premium_amount: Number(premium) || 0,
+      commission_pct: Number(commissionPct) || 0,
+      commission_amount: commissionAmount ? Number(commissionAmount) : undefined,
       expiry_date: tpExpiry,
       od_expiry_date: policyType === "Third-party" ? null : odExpiry || null,
       tp_expiry_date: tpExpiry,
@@ -622,8 +626,52 @@ export function InsuranceAddPolicyView({
                   type="number"
                   min="0"
                   value={premium}
-                  onChange={(e) => setPremium(e.target.value)}
+                  onChange={(e) => {
+                    const nextPrem = e.target.value;
+                    setPremium(nextPrem);
+                    if (commissionPct) {
+                      setCommissionAmount(
+                        String(Math.round(((Number(nextPrem) || 0) * Number(commissionPct)) / 100))
+                      );
+                    }
+                  }}
                   placeholder="12400"
+                  className="h-9 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm outline-none focus:border-[#104D45] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Owner Commission % <span className="text-[#9CA3AF]">(optional)</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.5"
+                  value={commissionPct}
+                  onChange={(e) => {
+                    const pct = e.target.value;
+                    setCommissionPct(pct);
+                    if (premium) {
+                      setCommissionAmount(
+                        String(Math.round(((Number(premium) || 0) * (Number(pct) || 0)) / 100))
+                      );
+                    }
+                  }}
+                  placeholder="15"
+                  className="h-9 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm outline-none focus:border-[#104D45] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Commission (₹) <span className="text-[#9CA3AF]">(optional)</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={commissionAmount}
+                  onChange={(e) => setCommissionAmount(e.target.value)}
+                  placeholder="1860"
                   className="h-9 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm outline-none focus:border-[#104D45] focus:bg-white"
                 />
               </div>

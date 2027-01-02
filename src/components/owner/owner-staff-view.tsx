@@ -151,6 +151,7 @@ export function OwnerStaffView() {
   const [role, setRole] = React.useState<"Manager" | "Operator">("Operator");
   const [password, setPassword] = React.useState("");
   const [selectedCentreIds, setSelectedCentreIds] = React.useState<string[]>([]);
+  const [canRenewInsurance, setCanRenewInsurance] = React.useState(false);
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -188,6 +189,7 @@ export function OwnerStaffView() {
     setRole("Operator");
     setPassword("");
     setSelectedCentreIds(centres[0] ? [centres[0].id] : []);
+    setCanRenewInsurance(false);
     setModalMode(mode);
   };
 
@@ -197,6 +199,7 @@ export function OwnerStaffView() {
     setPhone(member.phone);
     setRole(member.role === "Manager" ? "Manager" : "Operator");
     setSelectedCentreIds(member.assigned_centres.map((c) => c.id));
+    setCanRenewInsurance(Boolean(member.can_renew_insurance));
   };
 
   const toggleCentreSelection = (centreId: string) => {
@@ -227,6 +230,7 @@ export function OwnerStaffView() {
       centre_ids: selectedCentreIds,
       password: modalMode === "add" ? password : null,
       invite: modalMode === "invite",
+      can_renew_insurance: role === "Manager" ? true : canRenewInsurance,
     });
     setModalMode(null);
   };
@@ -250,6 +254,7 @@ export function OwnerStaffView() {
         phone: phone.trim(),
         role,
         centre_ids: selectedCentreIds,
+        can_renew_insurance: role === "Manager" ? true : canRenewInsurance,
       },
     });
     setEditingStaff(null);
@@ -295,32 +300,34 @@ export function OwnerStaffView() {
         <OwnerHeader activeTab="staff" />
 
         {/* Title & Top Action Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">Staff</h1>
+        <div className="flex items-center justify-between gap-2 pt-1 sm:gap-4">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+            Staff
+          </h1>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => openCreateModal("invite")}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-white px-2.5 text-[11px] font-medium whitespace-nowrap text-[#111827] shadow-2xs transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Mail className="h-4 w-4 text-[#4B5563]" />
+              <Mail className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
               <span>Invite Staff</span>
             </button>
 
             <button
               type="button"
               onClick={() => openCreateModal("add")}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#104D45] px-3 text-[11px] font-semibold whitespace-nowrap text-white shadow-2xs transition-colors hover:bg-[#0D4039] sm:h-10 sm:gap-2 sm:px-5 sm:text-sm"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span>Add Staff</span>
             </button>
           </div>
         </div>
 
         {/* Status Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: "ALL", label: "All Staff", count: data?.total_count ?? 0 },
@@ -337,16 +344,16 @@ export function OwnerStaffView() {
                 onClick={() => setStatusTab(tab.id)}
                 className={
                   isActive
-                    ? "inline-flex items-center gap-2 rounded-full bg-[#104D45] px-4 py-2 text-sm font-semibold text-white shadow-2xs"
-                    : "inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                    ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#104D45] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+                    : "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
                 }
               >
                 <span>{tab.label}</span>
                 <span
                   className={
                     isActive
-                      ? "rounded-full bg-[#9EE647] px-2 py-0.5 text-xs font-bold text-[#111827]"
-                      : "rounded-full bg-[#E5F9D4] px-2 py-0.5 text-xs font-bold text-[#166534]"
+                      ? "rounded-full bg-[#9EE647] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2 sm:text-xs"
+                      : "rounded-full bg-[#E5F9D4] px-1.5 py-0.5 text-[11px] font-bold text-[#166534] sm:px-2 sm:text-xs"
                   }
                 >
                   {tab.count}
@@ -357,15 +364,15 @@ export function OwnerStaffView() {
         </div>
 
         {/* Search, Dropdown Filters & Role Permissions Link */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[240px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-3 sm:rounded-3xl sm:p-3.5">
+          <div className="relative min-w-0 basis-full lg:min-w-[240px] lg:flex-1 lg:basis-auto">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-4 sm:h-4 sm:w-4" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search name or mobile number"
-              className="h-10 w-full rounded-full border border-[#E5E7EB] bg-white pr-4 pl-10 text-sm text-[#111827] shadow-2xs outline-none focus:border-[#104D45]"
+              className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] outline-none focus:border-[#104D45] focus:bg-white sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
             />
           </div>
 
@@ -374,10 +381,10 @@ export function OwnerStaffView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>{roleFilter === "ALL" ? "All Roles" : roleFilter}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <span className="truncate">{roleFilter === "ALL" ? "All Roles" : roleFilter}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -395,10 +402,10 @@ export function OwnerStaffView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-4 text-sm font-medium text-[#111827] hover:bg-[#DCF7C5]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-2.5 text-xs font-medium text-[#111827] hover:bg-[#DCF7C5] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>{activeCentre ? activeCentre.name : "All Centres"}</span>
-                <ChevronDown className="h-4 w-4 text-[#4B5563]" />
+                <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -418,10 +425,10 @@ export function OwnerStaffView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>{statusTab === "ALL" ? "Status" : statusTab}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <span className="truncate">{statusTab === "ALL" ? "Status" : statusTab}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -451,9 +458,9 @@ export function OwnerStaffView() {
                 void refetch();
               }
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-4 text-sm font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#104D45] px-3 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
           >
-            <Filter className="h-4 w-4 text-[#9EE647]" />
+            <Filter className="h-3.5 w-3.5 shrink-0 text-[#9EE647] sm:h-4 sm:w-4" />
             <span>
               {searchInput ||
               roleFilter !== "ALL" ||
@@ -467,7 +474,7 @@ export function OwnerStaffView() {
           <button
             type="button"
             onClick={() => setIsPermissionsOpen(true)}
-            className="ml-auto text-sm font-semibold text-[#104D45] underline underline-offset-4 hover:text-[#0D4039]"
+            className="ml-auto text-xs font-semibold text-[#104D45] underline underline-offset-4 hover:text-[#0D4039] sm:text-sm"
           >
             Role permissions
           </button>
@@ -532,7 +539,14 @@ export function OwnerStaffView() {
                             </td>
                             <td className="px-4 py-3.5 text-[#374151]">{member.phone}</td>
                             <td className="px-4 py-3.5">
-                              <RoleBadge role={member.role} />
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <RoleBadge role={member.role} />
+                                {member.role === "Operator" && member.can_renew_insurance ? (
+                                  <span className="inline-flex items-center rounded-full bg-[#ECFCCB] px-2.5 py-0.5 text-[11px] font-semibold text-[#104D45]">
+                                    Policy Renewal
+                                  </span>
+                                ) : null}
+                              </div>
                             </td>
                             <td className="px-4 py-3.5">
                               {member.all_centres ? (
@@ -759,6 +773,26 @@ export function OwnerStaffView() {
               </div>
             </div>
 
+            {role === "Operator" ? (
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+                <input
+                  type="checkbox"
+                  checked={canRenewInsurance}
+                  onChange={(e) => setCanRenewInsurance(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[#D1D5DB] text-[#104D45]"
+                />
+                <div className="text-xs">
+                  <div className="font-semibold text-[#111827]">
+                    Allow Insurance Policy Renewal &amp; Commission Entry
+                  </div>
+                  <div className="text-[#6B7280]">
+                    Off = telecalling &amp; follow-ups only. On = can issue/renew policies and add
+                    commission.
+                  </div>
+                </div>
+              </label>
+            ) : null}
+
             <DialogFooter>
               <button
                 type="button"
@@ -865,6 +899,26 @@ export function OwnerStaffView() {
                 ))}
               </div>
             </div>
+
+            {role === "Operator" ? (
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+                <input
+                  type="checkbox"
+                  checked={canRenewInsurance}
+                  onChange={(e) => setCanRenewInsurance(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[#D1D5DB] text-[#104D45]"
+                />
+                <div className="text-xs">
+                  <div className="font-semibold text-[#111827]">
+                    Allow Insurance Policy Renewal &amp; Commission Entry
+                  </div>
+                  <div className="text-[#6B7280]">
+                    Off = telecalling &amp; follow-ups only. On = can issue/renew policies and add
+                    commission.
+                  </div>
+                </div>
+              </label>
+            ) : null}
 
             <DialogFooter>
               <button

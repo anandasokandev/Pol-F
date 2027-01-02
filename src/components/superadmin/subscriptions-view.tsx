@@ -197,12 +197,12 @@ export function SubscriptionsView() {
           <SuperAdminHeader activeTab="subscriptions" />
 
           {/* Header & Actions */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
               Subscriptions
             </h1>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -243,9 +243,9 @@ export function SubscriptionsView() {
                   URL.revokeObjectURL(url);
                   toast.success("Subscriptions exported.");
                 }}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-medium whitespace-nowrap text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Download className="h-4 w-4 text-[#374151]" />
+                <Download className="h-3.5 w-3.5 shrink-0 text-[#374151] sm:h-4 sm:w-4" />
                 <span>Export</span>
               </button>
 
@@ -272,16 +272,16 @@ export function SubscriptionsView() {
                   setAssignPayRef(`PAY-${Date.now().toString().slice(-6)}`);
                   setAssignOpen(true);
                 }}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3B35]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#104D45] px-3 text-[11px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#0B3B35] sm:h-10 sm:gap-2 sm:px-5 sm:text-sm"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                 <span>Assign Subscription</span>
               </button>
             </div>
           </div>
 
           {/* 6 Status Summary Pills */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
             {statusTabs.map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
@@ -294,16 +294,16 @@ export function SubscriptionsView() {
                   }}
                   className={
                     isSelected
-                      ? "flex items-center justify-between rounded-full bg-[#104D45] px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors"
-                      : "flex items-center justify-between rounded-full border border-[#E5E7EB] bg-white px-4 py-3 text-sm font-semibold text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB]"
+                      ? "flex shrink-0 items-center justify-between gap-2 rounded-full bg-[#104D45] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors sm:px-4 sm:py-3 sm:text-sm"
+                      : "flex shrink-0 items-center justify-between gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB] sm:px-4 sm:py-3 sm:text-sm"
                   }
                 >
                   <span className="truncate">{tab.label}</span>
                   <span
                     className={
                       isSelected
-                        ? "rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#111827]"
-                        : "rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-xs font-bold text-[#111827]"
+                        ? "rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2.5 sm:text-xs"
+                        : "rounded-full bg-[#F3F4F6] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2.5 sm:text-xs"
                     }
                   >
                     {tab.count.toLocaleString("en-IN")}
@@ -314,10 +314,10 @@ export function SubscriptionsView() {
           </div>
 
           {/* Search & Filters Bar */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-3 sm:p-3.5 lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4"
                 aria-hidden="true"
               />
               <input
@@ -329,7 +329,7 @@ export function SubscriptionsView() {
                 }}
                 placeholder="Search organisation or subscription ID"
                 aria-label="Search subscriptions"
-                className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-4 pl-10 text-sm text-[#111827] placeholder:text-[#6B7280] focus:border-[#104D45] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#104D45] focus:bg-white focus:outline-none sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
               />
             </div>
 
@@ -591,10 +591,10 @@ export function SubscriptionsView() {
             );
             const isSamePlanRenewal = Boolean(
               hasExistingActive &&
-                !assignIsTrial &&
-                chosenPlan &&
-                selectedOrg?.plan_name === chosenPlan.name &&
-                selectedOrg?.billing_cycle === assignCycle
+              !assignIsTrial &&
+              chosenPlan &&
+              selectedOrg?.plan_name === chosenPlan.name &&
+              selectedOrg?.billing_cycle === assignCycle
             );
             const durationDays = assignIsTrial
               ? Math.max(1, chosenPlan?.trial_days ?? 14)
@@ -605,9 +605,7 @@ export function SubscriptionsView() {
               isSamePlanRenewal && selectedOrg?.expires_at
                 ? new Date(Math.max(new Date(selectedOrg.expires_at).getTime(), Date.now()))
                 : new Date();
-            const newExpiryDate = new Date(
-              baseDate.getTime() + durationDays * 24 * 60 * 60 * 1000
-            );
+            const newExpiryDate = new Date(baseDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
 
             return (
               <form
@@ -741,173 +739,173 @@ export function SubscriptionsView() {
                   </div>
                 ) : null}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#374151]">Plan</label>
-                <select
-                  required
-                  value={assignPlanId}
-                  onChange={(e) => {
-                    const pid = e.target.value;
-                    setAssignPlanId(pid);
-                    const p = activePlans.find((item) => item.id === pid);
-                    if (p) {
-                      const nextCycle: "Monthly" | "Yearly" =
-                        p.pricing_model === "Per-Centre" ? "Yearly" : assignCycle;
-                      setAssignCycle(nextCycle);
-                      const rate =
-                        nextCycle === "Yearly"
-                          ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
-                          : Number(p.monthly_price ?? 0);
-                      const orgObj = orgs.find((o) => o.id === assignOrgId);
-                      const mult =
-                        p.pricing_model === "Per-Centre"
-                          ? Math.max(1, orgObj?.centres_used ?? 1, Number(assignCentres) || 1)
-                          : 1;
-                      setAssignPayAmount(String(rate * mult));
-                    }
-                  }}
-                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
-                >
-                  <option value="">Select plan</option>
-                  {activePlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.pricing_model})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#374151]">Cycle</label>
-                <select
-                  value={assignIsTrial ? "Trial" : assignCycle}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === "Trial") {
-                      setAssignIsTrial(true);
-                    } else {
-                      setAssignIsTrial(false);
-                      const nextCycle = v as "Monthly" | "Yearly";
-                      setAssignCycle(nextCycle);
-                      const p = activePlans.find((item) => item.id === assignPlanId);
-                      if (p) {
-                        const rate =
-                          nextCycle === "Yearly"
-                            ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
-                            : Number(p.monthly_price ?? 0);
-                        const orgObj = orgs.find((o) => o.id === assignOrgId);
-                        const mult =
-                          p.pricing_model === "Per-Centre"
-                            ? Math.max(1, orgObj?.centres_used ?? 1, Number(assignCentres) || 1)
-                            : 1;
-                        setAssignPayAmount(String(rate * mult));
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">Plan</label>
+                    <select
+                      required
+                      value={assignPlanId}
+                      onChange={(e) => {
+                        const pid = e.target.value;
+                        setAssignPlanId(pid);
+                        const p = activePlans.find((item) => item.id === pid);
+                        if (p) {
+                          const nextCycle: "Monthly" | "Yearly" =
+                            p.pricing_model === "Per-Centre" ? "Yearly" : assignCycle;
+                          setAssignCycle(nextCycle);
+                          const rate =
+                            nextCycle === "Yearly"
+                              ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
+                              : Number(p.monthly_price ?? 0);
+                          const orgObj = orgs.find((o) => o.id === assignOrgId);
+                          const mult =
+                            p.pricing_model === "Per-Centre"
+                              ? Math.max(1, orgObj?.centres_used ?? 1, Number(assignCentres) || 1)
+                              : 1;
+                          setAssignPayAmount(String(rate * mult));
+                        }
+                      }}
+                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                    >
+                      <option value="">Select plan</option>
+                      {activePlans.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.pricing_model})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">Cycle</label>
+                    <select
+                      value={assignIsTrial ? "Trial" : assignCycle}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (v === "Trial") {
+                          setAssignIsTrial(true);
+                        } else {
+                          setAssignIsTrial(false);
+                          const nextCycle = v as "Monthly" | "Yearly";
+                          setAssignCycle(nextCycle);
+                          const p = activePlans.find((item) => item.id === assignPlanId);
+                          if (p) {
+                            const rate =
+                              nextCycle === "Yearly"
+                                ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
+                                : Number(p.monthly_price ?? 0);
+                            const orgObj = orgs.find((o) => o.id === assignOrgId);
+                            const mult =
+                              p.pricing_model === "Per-Centre"
+                                ? Math.max(1, orgObj?.centres_used ?? 1, Number(assignCentres) || 1)
+                                : 1;
+                            setAssignPayAmount(String(rate * mult));
+                          }
+                        }
+                      }}
+                      className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                    >
+                      {activePlans.find((p) => p.id === assignPlanId)?.pricing_model !==
+                      "Per-Centre" ? (
+                        <option value="Monthly">Monthly</option>
+                      ) : null}
+                      <option value="Yearly">Yearly (charged annually)</option>
+                      <option value="Trial">Free Trial</option>
+                    </select>
+                  </div>
+                </div>
+
+                {activePlans.find((p) => p.id === assignPlanId)?.pricing_model === "Per-Centre" ? (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">
+                      Number of Centres (billed upfront)
+                    </label>
+                    <input
+                      type="number"
+                      min={Math.max(1, orgs.find((o) => o.id === assignOrgId)?.centres_used ?? 1)}
+                      value={assignCentres}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAssignCentres(val);
+                        const p = activePlans.find((item) => item.id === assignPlanId);
+                        if (p) {
+                          const rate =
+                            assignCycle === "Yearly"
+                              ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
+                              : Number(p.monthly_price ?? 0);
+                          const orgObj = orgs.find((o) => o.id === assignOrgId);
+                          const mult = Math.max(1, orgObj?.centres_used ?? 1, Number(val) || 1);
+                          setAssignPayAmount(String(rate * mult));
+                        }
+                      }}
+                      className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                    />
+                  </div>
+                ) : null}
+
+                {!assignIsTrial ? (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[#374151]">
+                        Payment Amount (₹, optional)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={assignPayAmount}
+                        onChange={(e) => setAssignPayAmount(e.target.value)}
+                        className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[#374151]">
+                        Payment Reference
+                      </label>
+                      <input
+                        type="text"
+                        value={assignPayRef}
+                        onChange={(e) => setAssignPayRef(e.target.value)}
+                        className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                <DialogFooter>
+                  <button
+                    type="button"
+                    onClick={() => setAssignOpen(false)}
+                    className="h-10 rounded-lg border px-4 text-sm font-medium"
+                  >
+                    Cancel
+                  </button>
+                  {hasExistingActive && !isSamePlanRenewal && selectedOrg?.subscription_code ? (
+                    <Link
+                      href={`/superadmin/subscriptions/${selectedOrg.subscription_code}`}
+                      onClick={() => setAssignOpen(false)}
+                      className="inline-flex h-10 items-center rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
+                    >
+                      Open Subscription (Change Plan)
+                    </Link>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={
+                        createSubMutation.isPending ||
+                        renewMutation.isPending ||
+                        recordPaymentMutation.isPending ||
+                        (hasExistingActive && !isSamePlanRenewal)
                       }
-                    }
-                  }}
-                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
-                >
-                  {activePlans.find((p) => p.id === assignPlanId)?.pricing_model !==
-                  "Per-Centre" ? (
-                    <option value="Monthly">Monthly</option>
-                  ) : null}
-                  <option value="Yearly">Yearly (charged annually)</option>
-                  <option value="Trial">Free Trial</option>
-                </select>
-              </div>
-            </div>
-
-            {activePlans.find((p) => p.id === assignPlanId)?.pricing_model === "Per-Centre" ? (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#374151]">
-                  Number of Centres (billed upfront)
-                </label>
-                <input
-                  type="number"
-                  min={Math.max(1, orgs.find((o) => o.id === assignOrgId)?.centres_used ?? 1)}
-                  value={assignCentres}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setAssignCentres(val);
-                    const p = activePlans.find((item) => item.id === assignPlanId);
-                    if (p) {
-                      const rate =
-                        assignCycle === "Yearly"
-                          ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
-                          : Number(p.monthly_price ?? 0);
-                      const orgObj = orgs.find((o) => o.id === assignOrgId);
-                      const mult = Math.max(1, orgObj?.centres_used ?? 1, Number(val) || 1);
-                      setAssignPayAmount(String(rate * mult));
-                    }
-                  }}
-                  className="border-input h-10 w-full rounded-lg border px-3 text-sm"
-                />
-              </div>
-            ) : null}
-
-            {!assignIsTrial ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[#374151]">
-                    Payment Amount (₹, optional)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={assignPayAmount}
-                    onChange={(e) => setAssignPayAmount(e.target.value)}
-                    className="border-input h-10 w-full rounded-lg border px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[#374151]">
-                    Payment Reference
-                  </label>
-                  <input
-                    type="text"
-                    value={assignPayRef}
-                    onChange={(e) => setAssignPayRef(e.target.value)}
-                    className="border-input h-10 w-full rounded-lg border px-3 text-sm"
-                  />
-                </div>
-              </div>
-            ) : null}
-
-            <DialogFooter>
-              <button
-                type="button"
-                onClick={() => setAssignOpen(false)}
-                className="h-10 rounded-lg border px-4 text-sm font-medium"
-              >
-                Cancel
-              </button>
-              {hasExistingActive && !isSamePlanRenewal && selectedOrg?.subscription_code ? (
-                <Link
-                  href={`/superadmin/subscriptions/${selectedOrg.subscription_code}`}
-                  onClick={() => setAssignOpen(false)}
-                  className="inline-flex h-10 items-center rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
-                >
-                  Open Subscription (Change Plan)
-                </Link>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={
-                    createSubMutation.isPending ||
-                    renewMutation.isPending ||
-                    recordPaymentMutation.isPending ||
-                    (hasExistingActive && !isSamePlanRenewal)
-                  }
-                  className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  {createSubMutation.isPending || renewMutation.isPending
-                    ? "Saving..."
-                    : isSamePlanRenewal
-                      ? "Renew Subscription"
-                      : "Assign & Activate"}
-                </button>
-              )}
-            </DialogFooter>
-          </form>
+                      className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      {createSubMutation.isPending || renewMutation.isPending
+                        ? "Saving..."
+                        : isSamePlanRenewal
+                          ? "Renew Subscription"
+                          : "Assign & Activate"}
+                    </button>
+                  )}
+                </DialogFooter>
+              </form>
             );
           })()}
         </DialogContent>

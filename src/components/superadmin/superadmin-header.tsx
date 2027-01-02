@@ -107,7 +107,7 @@ export function SuperAdminHeader({ activeTab }: { activeTab: SuperAdminTab }) {
       <nav
         ref={navRef}
         aria-label="Super Admin navigation"
-        className="relative order-3 flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-xs [-ms-overflow-style:none] [scrollbar-width:none] sm:rounded-full lg:order-2 lg:w-auto [&::-webkit-scrollbar]:hidden"
+        className="relative order-3 flex w-full max-w-full [scrollbar-width:none] items-center gap-1 overflow-x-auto rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-xs [-ms-overflow-style:none] sm:rounded-full lg:order-2 lg:w-auto [&::-webkit-scrollbar]:hidden"
       >
         {TOP_NAV_ITEMS.map((item) => {
           const Icon = item.icon;

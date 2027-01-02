@@ -672,9 +672,7 @@ export function SubscriptionDetailView({ id }: { id: string }) {
               newPlan?.pricing_model === "Per-Centre"
                 ? Math.max(1, Number(selectedCentres) || 1)
                 : (newPlan?.max_centres ?? 0);
-            const exceedsCentreLimit = Boolean(
-              sub && newPlan && sub.centres_used > newCentreLimit
-            );
+            const exceedsCentreLimit = Boolean(sub && newPlan && sub.centres_used > newCentreLimit);
             const isDowngradeOrCreditSwitch =
               isYearlyToMonthly || (newTotal > 0 && newDailyRate < oldDailyRate);
             const refundAmount = isYearlyToMonthly
@@ -706,9 +704,7 @@ export function SubscriptionDetailView({ id }: { id: string }) {
                       ...(newPlan?.pricing_model === "Per-Centre"
                         ? { purchased_centres: Math.max(1, Number(selectedCentres) || 1) }
                         : {}),
-                      ...(isDowngradeOrCreditSwitch
-                        ? { refund_difference: refundDifference }
-                        : {}),
+                      ...(isDowngradeOrCreditSwitch ? { refund_difference: refundDifference } : {}),
                       ...(amt > 0
                         ? {
                             payment_amount: amt,
@@ -958,9 +954,7 @@ export function SubscriptionDetailView({ id }: { id: string }) {
       <Dialog open={extendOpen} onOpenChange={setExtendOpen}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>
-              {extendMode === "trial" ? "Extend Trial" : "Extend Validity"}
-            </DialogTitle>
+            <DialogTitle>{extendMode === "trial" ? "Extend Trial" : "Extend Validity"}</DialogTitle>
             <DialogDescription>
               Add extra days to {sub?.organisation_name}&apos;s current expiry date.
             </DialogDescription>

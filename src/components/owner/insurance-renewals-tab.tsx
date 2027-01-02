@@ -223,6 +223,7 @@ export function InsuranceRenewalsTab({
   const [logRow, setLogRow] = React.useState<RenewalRow | null>(null);
   const [logKind, setLogKind] = React.useState<"call" | "whatsapp" | "note">("call");
   const [logOutcome, setLogOutcome] = React.useState<InsuranceEnquiryStatus>("Contacted");
+  const [logLostReason, setLogLostReason] = React.useState("Price too high");
   const [logFollowupDate, setLogFollowupDate] = React.useState("");
   const [logMessage, setLogMessage] = React.useState("");
 
@@ -397,9 +398,7 @@ export function InsuranceRenewalsTab({
           const compactQ = normalizeRcNumber(q);
           const hay =
             `${r.policy.rc_number} ${r.policy.customer_name} ${r.policy.customer_phone} ${r.policy.insurer}`.toLowerCase();
-          const rcHit = compactQ
-            ? normalizeRcNumber(r.policy.rc_number).includes(compactQ)
-            : false;
+          const rcHit = compactQ ? normalizeRcNumber(r.policy.rc_number).includes(compactQ) : false;
           if (!hay.includes(q) && !rcHit) return false;
         }
         return true;
@@ -466,7 +465,7 @@ export function InsuranceRenewalsTab({
       )}
     >
       {/* Time-bucket filter pills */}
-      <div className="mb-3 flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:mb-4 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
+      <div className="mb-3 flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:mb-4 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
         {buckets.map((bucket) => {
           const isActive = activeBucket === bucket;
           return (
@@ -537,7 +536,9 @@ export function InsuranceRenewalsTab({
               type="button"
               className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <span className="truncate">{coverageFilter === "All Coverage" ? "Coverage" : coverageFilter}</span>
+              <span className="truncate">
+                {coverageFilter === "All Coverage" ? "Coverage" : coverageFilter}
+              </span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
             </button>
           </DropdownMenuTrigger>
@@ -557,7 +558,9 @@ export function InsuranceRenewalsTab({
               type="button"
               className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <span className="truncate">{staffFilter === "All Staff" ? "Assigned Staff" : staffFilter}</span>
+              <span className="truncate">
+                {staffFilter === "All Staff" ? "Assigned Staff" : staffFilter}
+              </span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
             </button>
           </DropdownMenuTrigger>
@@ -583,7 +586,9 @@ export function InsuranceRenewalsTab({
               type="button"
               className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <span className="truncate">{statusFilter === "All Status" ? "Follow-up Status" : statusFilter}</span>
+              <span className="truncate">
+                {statusFilter === "All Status" ? "Follow-up Status" : statusFilter}
+              </span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
             </button>
           </DropdownMenuTrigger>
@@ -612,7 +617,9 @@ export function InsuranceRenewalsTab({
               className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
             >
               <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
-              <span className="truncate">{dateSort === "asc" ? "Expiry date" : "Latest expiry"}</span>
+              <span className="truncate">
+                {dateSort === "asc" ? "Expiry date" : "Latest expiry"}
+              </span>
               <ChevronDown className="h-4 w-4 text-[#6B7280]" />
             </button>
           </DropdownMenuTrigger>
@@ -1188,6 +1195,7 @@ export function InsuranceRenewalsTab({
                   enquiryId: logRow.linkedEnquiry.id,
                   status: logOutcome,
                   followup_at: logFollowupDate ? `${logFollowupDate}T10:00:00Z` : undefined,
+                  lost_reason: logOutcome === "Lost" ? logLostReason : undefined,
                   remark: logMessage.trim(),
                 });
               } else {
@@ -1214,6 +1222,7 @@ export function InsuranceRenewalsTab({
                   await updateEnquiryStatusMutation.mutateAsync({
                     enquiryId: created.id,
                     status: logOutcome,
+                    lost_reason: logOutcome === "Lost" ? logLostReason : undefined,
                   });
                 }
               }
@@ -1250,6 +1259,26 @@ export function InsuranceRenewalsTab({
                 </select>
               </div>
             </div>
+            {logOutcome === "Lost" ? (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#374151]">
+                  Lost Reason <span className="text-red-500">*</span>
+                </label>
+                <select
+                  required
+                  value={logLostReason}
+                  onChange={(e) => setLogLostReason(e.target.value)}
+                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                >
+                  <option value="Price too high">Price too high</option>
+                  <option value="Renewed outside">Renewed outside</option>
+                  <option value="Vehicle sold">Vehicle sold</option>
+                  <option value="Not reachable">Not reachable</option>
+                  <option value="Not interested">Not interested</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            ) : null}
             <div>
               <label className="mb-1 block text-xs font-medium text-[#374151]">
                 Next Follow-up Date

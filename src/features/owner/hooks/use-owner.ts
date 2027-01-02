@@ -619,11 +619,8 @@ export function useBulkAssignInsuranceRenewals() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: {
-      policy_ids: string[];
-      assigned_to?: string;
-      staff_names?: string[];
-    }) => ownerService.bulkAssignInsuranceRenewals(payload),
+    mutationFn: (payload: { policy_ids: string[]; assigned_to?: string; staff_names?: string[] }) =>
+      ownerService.bulkAssignInsuranceRenewals(payload),
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ownerKeys.all });
       toast.success(`Assigned ${data.assigned_count} renewal(s) successfully.`);
@@ -631,6 +628,18 @@ export function useBulkAssignInsuranceRenewals() {
     onError: (err: unknown) => {
       const message =
         err instanceof Error && err.message ? err.message : "Failed to assign renewals.";
+      toast.error(message);
+    },
+  });
+}
+
+export function useAskInsuranceAi() {
+  return useMutation({
+    mutationFn: (payload: { question: string; centre_id?: string | null }) =>
+      ownerService.askInsuranceAi(payload),
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error && err.message ? err.message : "Unable to get AI response right now.";
       toast.error(message);
     },
   });

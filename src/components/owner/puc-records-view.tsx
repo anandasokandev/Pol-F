@@ -433,7 +433,9 @@ export function PucRecordsView() {
                 type="button"
                 className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span className="truncate">{statusFilter === "ALL" ? "All Status" : statusFilter}</span>
+                <span className="truncate">
+                  {statusFilter === "ALL" ? "All Status" : statusFilter}
+                </span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>

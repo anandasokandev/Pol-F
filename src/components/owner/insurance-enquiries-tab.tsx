@@ -126,6 +126,7 @@ interface InsuranceEnquiriesTabProps {
   onSelectCentreId: (id: string) => void;
   onConvertToPolicy: (enquiry: InsuranceEnquiry) => void;
   initialSelectedEnquiryId?: string | null;
+  canRenewPolicy?: boolean;
 }
 
 export function InsuranceEnquiriesTab({
@@ -136,6 +137,7 @@ export function InsuranceEnquiriesTab({
   onSelectCentreId,
   onConvertToPolicy,
   initialSelectedEnquiryId = null,
+  canRenewPolicy = true,
 }: InsuranceEnquiriesTabProps) {
   const updateEnquiryMutation = useUpdateInsuranceEnquiryStatus();
   const addActivityMutation = useAddEnquiryActivity();
@@ -171,6 +173,9 @@ export function InsuranceEnquiriesTab({
 
   const [assignTarget, setAssignTarget] = React.useState<InsuranceEnquiry | null>(null);
   const [assignStaffName, setAssignStaffName] = React.useState("");
+  const [lostTarget, setLostTarget] = React.useState<InsuranceEnquiry | null>(null);
+  const [lostReason, setLostReason] = React.useState("Price too high");
+  const [lostRemark, setLostRemark] = React.useState("");
 
   const quoteInputRef = React.useRef<HTMLInputElement | null>(null);
   const [quoteUploadId, setQuoteUploadId] = React.useState<string | null>(null);
@@ -598,7 +603,7 @@ export function InsuranceEnquiriesTab({
           />
 
           {/* Status Filter Pills */}
-          <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
+          <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
             {STATUS_TABS.map((tab) => {
               const isActive = statusTab === tab.id;
               const count = statusCounts[tab.id] ?? 0;
@@ -647,7 +652,9 @@ export function InsuranceEnquiriesTab({
                   className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-2.5 text-xs font-semibold text-[#111827] sm:h-10 sm:flex-none sm:gap-2 sm:px-4"
                 >
                   <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45]" />
-                  <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                  <span className="truncate">
+                    {activeCentre ? activeCentre.name : "All Centres"}
+                  </span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </DropdownMenuTrigger>
@@ -871,8 +878,19 @@ export function InsuranceEnquiriesTab({
                                   <UserPlus className="h-4 w-4" /> Assign staff
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => onConvertToPolicy(enq)}>
-                                  <Check className="h-4 w-4" /> Convert to policy
+                                {canRenewPolicy ? (
+                                  <DropdownMenuItem onClick={() => onConvertToPolicy(enq)}>
+                                    <Check className="h-4 w-4" /> Convert to policy
+                                  </DropdownMenuItem>
+                                ) : null}
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setLostTarget(enq);
+                                    setLostReason(enq.lost_reason || "Price too high");
+                                    setLostRemark("");
+                                  }}
+                                >
+                                  <XCircle className="h-4 w-4 text-red-600" /> Mark as Lost
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() =>
@@ -1097,6 +1115,84 @@ export function InsuranceEnquiriesTab({
                 className="h-10 rounded-xl bg-[#104D45] px-5 text-sm font-semibold text-white"
               >
                 Assign
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mark Lost Modal */}
+      <Dialog
+        open={Boolean(lostTarget)}
+        onOpenChange={(open) => {
+          if (!open) setLostTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Mark Enquiry as Lost</DialogTitle>
+            <DialogDescription>
+              Select why {lostTarget?.rc_number} did not renew so the owner can track drop-offs.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!lostTarget) return;
+              await updateEnquiryMutation.mutateAsync({
+                enquiryId: lostTarget.id,
+                status: "Lost",
+                lost_reason: lostReason,
+                remark: lostRemark.trim() || undefined,
+              });
+              setLostTarget(null);
+            }}
+            className="space-y-3"
+          >
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Lost Reason <span className="text-red-500">*</span>
+              </label>
+              <select
+                required
+                value={lostReason}
+                onChange={(e) => setLostReason(e.target.value)}
+                className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm"
+              >
+                <option value="Price too high">Price too high</option>
+                <option value="Renewed outside">Renewed outside</option>
+                <option value="Vehicle sold">Vehicle sold</option>
+                <option value="Not reachable">Not reachable</option>
+                <option value="Not interested">Not interested</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#374151]">
+                Remarks (optional)
+              </label>
+              <input
+                type="text"
+                value={lostRemark}
+                onChange={(e) => setLostRemark(e.target.value)}
+                placeholder="e.g. Customer renewed via dealer"
+                className="h-10 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm"
+              />
+            </div>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setLostTarget(null)}
+                className="h-10 rounded-xl border px-4 text-sm font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={updateEnquiryMutation.isPending}
+                className="h-10 rounded-xl bg-red-600 px-5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {updateEnquiryMutation.isPending ? "Saving..." : "Confirm Lost"}
               </button>
             </DialogFooter>
           </form>

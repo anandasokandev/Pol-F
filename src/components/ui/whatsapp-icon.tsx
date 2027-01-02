@@ -2,10 +2,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-export function WhatsAppIcon({
-  className,
-  ...props
-}: React.SVGProps<SVGSVGElement>) {
+export function WhatsAppIcon({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
       viewBox="0 0 32 32"

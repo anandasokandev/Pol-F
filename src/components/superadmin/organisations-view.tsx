@@ -419,34 +419,34 @@ export function OrganisationsView() {
           <SuperAdminHeader activeTab="organisations" />
 
           {/* Header & Actions */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
               Organisations
             </h1>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
               <button
                 type="button"
                 onClick={handleExportOrganisations}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-medium whitespace-nowrap text-[#111827] transition-colors hover:bg-[#F9FAFB] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <Download className="h-4 w-4 text-[#374151]" />
+                <Download className="h-3.5 w-3.5 shrink-0 text-[#374151] sm:h-4 sm:w-4" />
                 <span>Export</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3B35]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#104D45] px-3 text-[11px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#0B3B35] sm:h-10 sm:gap-2 sm:px-5 sm:text-sm"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                 <span>Add Organisation</span>
               </button>
             </div>
           </div>
 
           {/* Status Summary Pills */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-5 [&::-webkit-scrollbar]:hidden">
             {statusTabs.map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
@@ -460,16 +460,16 @@ export function OrganisationsView() {
                   }}
                   className={
                     isSelected
-                      ? "flex items-center justify-between rounded-full bg-[#104D45] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors"
-                      : "flex items-center justify-between rounded-full border border-[#E5E7EB] bg-white px-5 py-3 text-sm font-semibold text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB]"
+                      ? "flex shrink-0 items-center justify-between gap-2 rounded-full bg-[#104D45] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors sm:px-5 sm:py-3 sm:text-sm"
+                      : "flex shrink-0 items-center justify-between gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB] sm:px-5 sm:py-3 sm:text-sm"
                   }
                 >
                   <span className="truncate">{tab.label}</span>
                   <span
                     className={
                       isSelected
-                        ? "rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#111827]"
-                        : "rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-xs font-bold text-[#111827]"
+                        ? "rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2.5 sm:text-xs"
+                        : "rounded-full bg-[#F3F4F6] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2.5 sm:text-xs"
                     }
                   >
                     {tab.count.toLocaleString("en-IN")}
@@ -480,10 +480,10 @@ export function OrganisationsView() {
           </div>
 
           {/* Search & Filters Bar */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-3 sm:p-3.5 lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-3.5 sm:h-4 sm:w-4"
                 aria-hidden="true"
               />
               <input
@@ -495,19 +495,19 @@ export function OrganisationsView() {
                 }}
                 placeholder="Search name, owner, phone or ID"
                 aria-label="Search organisations"
-                className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-4 pl-10 text-sm text-[#111827] placeholder:text-[#6B7280] focus:border-[#104D45] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#104D45] focus:bg-white focus:outline-none sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-sm font-medium text-[#111827] hover:bg-white"
+                    className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-xs font-medium text-[#111827] hover:bg-white sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
                   >
-                    <span>{planFilter}</span>
-                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                    <span className="truncate">{planFilter}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -728,11 +728,16 @@ export function OrganisationsView() {
                                             ? Number(
                                                 org.yearly_price ??
                                                   defaultPlan?.yearly_price ??
-                                                  Number(org.monthly_price ?? defaultPlan?.monthly_price ?? 99) *
-                                                    12
+                                                  Number(
+                                                    org.monthly_price ??
+                                                      defaultPlan?.monthly_price ??
+                                                      99
+                                                  ) * 12
                                               )
                                             : Number(
-                                                org.monthly_price ?? defaultPlan?.monthly_price ?? 99
+                                                org.monthly_price ??
+                                                  defaultPlan?.monthly_price ??
+                                                  99
                                               );
                                         const computed =
                                           model === "Per-Centre"
@@ -832,227 +837,227 @@ export function OrganisationsView() {
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div className="space-y-3.5">
                 <div className="space-y-1.5">
-              <label htmlFor="org_name" className="text-sm font-medium">
-                Organisation Name
-              </label>
-              <input
-                id="org_name"
-                required
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                placeholder="Green Air PUC"
-                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="owner_name" className="text-sm font-medium">
-                Owner Name
-              </label>
-              <input
-                id="owner_name"
-                required
-                value={ownerName}
-                onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="Ajay Menon"
-                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="owner_phone" className="text-sm font-medium">
-                Owner Phone
-              </label>
-              <input
-                id="owner_phone"
-                required
-                value={ownerPhone}
-                onChange={(e) => setOwnerPhone(e.target.value)}
-                placeholder="9876543210"
-                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="owner_email" className="text-sm font-medium">
-                Owner Email (optional)
-              </label>
-              <input
-                id="owner_email"
-                type="email"
-                value={ownerEmail}
-                onChange={(e) => setOwnerEmail(e.target.value)}
-                placeholder="owner@example.com"
-                className="border-input h-10 w-full rounded-lg border px-3 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="owner_password" className="text-sm font-medium">
-                Owner Password
-              </label>
-              <PasswordInput
-                id="owner_password"
-                required
-                minLength={8}
-                value={ownerPassword}
-                onChange={(e) => setOwnerPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                className="h-10"
-              />
+                  <label htmlFor="org_name" className="text-sm font-medium">
+                    Organisation Name
+                  </label>
+                  <input
+                    id="org_name"
+                    required
+                    value={orgName}
+                    onChange={(e) => setOrgName(e.target.value)}
+                    placeholder="Green Air PUC"
+                    className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="owner_name" className="text-sm font-medium">
+                    Owner Name
+                  </label>
+                  <input
+                    id="owner_name"
+                    required
+                    value={ownerName}
+                    onChange={(e) => setOwnerName(e.target.value)}
+                    placeholder="Ajay Menon"
+                    className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="owner_phone" className="text-sm font-medium">
+                    Owner Phone
+                  </label>
+                  <input
+                    id="owner_phone"
+                    required
+                    value={ownerPhone}
+                    onChange={(e) => setOwnerPhone(e.target.value)}
+                    placeholder="9876543210"
+                    className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="owner_email" className="text-sm font-medium">
+                    Owner Email (optional)
+                  </label>
+                  <input
+                    id="owner_email"
+                    type="email"
+                    value={ownerEmail}
+                    onChange={(e) => setOwnerEmail(e.target.value)}
+                    placeholder="owner@example.com"
+                    className="border-input h-10 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="owner_password" className="text-sm font-medium">
+                    Owner Password
+                  </label>
+                  <PasswordInput
+                    id="owner_password"
+                    required
+                    minLength={8}
+                    value={ownerPassword}
+                    onChange={(e) => setOwnerPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className="h-10"
+                  />
                 </div>
               </div>
 
-              <div className="self-start space-y-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
-              <div className="text-xs font-semibold tracking-wider text-[#4B5563] uppercase">
-                Subscription &amp; Payment (Optional)
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="org_plan" className="text-xs font-medium text-[#374151]">
-                  Plan
-                </label>
-                <select
-                  id="org_plan"
-                  value={selectedPlanId}
-                  onChange={(e) => {
-                    const pid = e.target.value;
-                    setSelectedPlanId(pid);
-                    const p = activePlans.find((item) => item.id === pid);
-                    if (p) {
-                      const nextCycle: "Monthly" | "Yearly" =
-                        p.pricing_model === "Per-Centre" ? "Yearly" : billingCycle;
-                      setBillingCycle(nextCycle);
-                      const unit =
-                        nextCycle === "Yearly"
-                          ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
-                          : Number(p.monthly_price ?? 0);
-                      const count =
-                        p.pricing_model === "Per-Centre"
-                          ? Math.max(1, Number(purchasedCentres) || 1)
-                          : 1;
-                      setPaymentAmount(String(unit * count));
-                      setPaymentReference(`PAY-${Date.now().toString().slice(-6)}`);
-                    }
-                  }}
-                  className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
-                >
-                  <option value="">Assign later (no subscription yet)</option>
-                  {activePlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — ₹{Number(p.monthly_price ?? 0).toLocaleString("en-IN")}
-                      {p.pricing_model === "Per-Centre" ? "/centre/mo" : "/mo"}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="space-y-3 self-start rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+                <div className="text-xs font-semibold tracking-wider text-[#4B5563] uppercase">
+                  Subscription &amp; Payment (Optional)
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="org_plan" className="text-xs font-medium text-[#374151]">
+                    Plan
+                  </label>
+                  <select
+                    id="org_plan"
+                    value={selectedPlanId}
+                    onChange={(e) => {
+                      const pid = e.target.value;
+                      setSelectedPlanId(pid);
+                      const p = activePlans.find((item) => item.id === pid);
+                      if (p) {
+                        const nextCycle: "Monthly" | "Yearly" =
+                          p.pricing_model === "Per-Centre" ? "Yearly" : billingCycle;
+                        setBillingCycle(nextCycle);
+                        const unit =
+                          nextCycle === "Yearly"
+                            ? Number(p.yearly_price ?? Number(p.monthly_price ?? 0) * 12)
+                            : Number(p.monthly_price ?? 0);
+                        const count =
+                          p.pricing_model === "Per-Centre"
+                            ? Math.max(1, Number(purchasedCentres) || 1)
+                            : 1;
+                        setPaymentAmount(String(unit * count));
+                        setPaymentReference(`PAY-${Date.now().toString().slice(-6)}`);
+                      }
+                    }}
+                    className="border-input h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                  >
+                    <option value="">Assign later (no subscription yet)</option>
+                    {activePlans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} — ₹{Number(p.monthly_price ?? 0).toLocaleString("en-IN")}
+                        {p.pricing_model === "Per-Centre" ? "/centre/mo" : "/mo"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              {selectedPlanId ? (
-                <>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-[#374151]">
-                        Billing Cycle
-                      </label>
-                      <select
-                        value={isTrialPlan ? "Trial" : billingCycle}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          const p = activePlans.find((item) => item.id === selectedPlanId);
-                          if (val === "Trial") {
-                            setIsTrialPlan(true);
-                          } else {
-                            setIsTrialPlan(false);
-                            const nextCycle = val as "Monthly" | "Yearly";
-                            setBillingCycle(nextCycle);
-                            if (p) {
-                              const unit =
-                                nextCycle === "Yearly"
-                                  ? Number(p.yearly_price ?? 0)
-                                  : Number(p.monthly_price ?? 0);
-                              const count =
-                                p.pricing_model === "Per-Centre"
-                                  ? Math.max(1, Number(purchasedCentres) || 1)
-                                  : 1;
-                              setPaymentAmount(String(unit * count));
-                            }
-                          }
-                        }}
-                        className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
-                      >
-                        {activePlans.find((item) => item.id === selectedPlanId)?.pricing_model !==
-                        "Per-Centre" ? (
-                          <option value="Monthly">Monthly</option>
-                        ) : null}
-                        <option value="Yearly">Yearly (charged annually)</option>
-                        <option value="Trial">Free Trial</option>
-                      </select>
-                    </div>
-                    {!isTrialPlan ? (
-                      <label className="flex cursor-pointer items-center gap-2 pt-5 text-xs font-medium text-[#111827]">
-                        <input
-                          type="checkbox"
-                          checked={recordPaymentNow}
-                          onChange={(e) => setRecordPaymentNow(e.target.checked)}
-                          className="h-4 w-4 rounded"
-                        />
-                        <span>Record payment now</span>
-                      </label>
-                    ) : null}
-                  </div>
-
-                  {activePlans.find((item) => item.id === selectedPlanId)?.pricing_model ===
-                  "Per-Centre" ? (
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-[#374151]">
-                        Number of Centres (billed upfront)
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={purchasedCentres}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setPurchasedCentres(val);
-                          const p = activePlans.find((item) => item.id === selectedPlanId);
-                          if (p) {
-                            const unit =
-                              billingCycle === "Yearly"
-                                ? Number(p.yearly_price ?? 0)
-                                : Number(p.monthly_price ?? 0);
-                            setPaymentAmount(String(unit * Math.max(1, Number(val) || 1)));
-                          }
-                        }}
-                        className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
-                      />
-                    </div>
-                  ) : null}
-
-                  {!isTrialPlan && recordPaymentNow ? (
+                {selectedPlanId ? (
+                  <>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-xs font-medium text-[#374151]">
-                          Amount (₹)
+                          Billing Cycle
+                        </label>
+                        <select
+                          value={isTrialPlan ? "Trial" : billingCycle}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            const p = activePlans.find((item) => item.id === selectedPlanId);
+                            if (val === "Trial") {
+                              setIsTrialPlan(true);
+                            } else {
+                              setIsTrialPlan(false);
+                              const nextCycle = val as "Monthly" | "Yearly";
+                              setBillingCycle(nextCycle);
+                              if (p) {
+                                const unit =
+                                  nextCycle === "Yearly"
+                                    ? Number(p.yearly_price ?? 0)
+                                    : Number(p.monthly_price ?? 0);
+                                const count =
+                                  p.pricing_model === "Per-Centre"
+                                    ? Math.max(1, Number(purchasedCentres) || 1)
+                                    : 1;
+                                setPaymentAmount(String(unit * count));
+                              }
+                            }
+                          }}
+                          className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
+                        >
+                          {activePlans.find((item) => item.id === selectedPlanId)?.pricing_model !==
+                          "Per-Centre" ? (
+                            <option value="Monthly">Monthly</option>
+                          ) : null}
+                          <option value="Yearly">Yearly (charged annually)</option>
+                          <option value="Trial">Free Trial</option>
+                        </select>
+                      </div>
+                      {!isTrialPlan ? (
+                        <label className="flex cursor-pointer items-center gap-2 pt-5 text-xs font-medium text-[#111827]">
+                          <input
+                            type="checkbox"
+                            checked={recordPaymentNow}
+                            onChange={(e) => setRecordPaymentNow(e.target.checked)}
+                            className="h-4 w-4 rounded"
+                          />
+                          <span>Record payment now</span>
+                        </label>
+                      ) : null}
+                    </div>
+
+                    {activePlans.find((item) => item.id === selectedPlanId)?.pricing_model ===
+                    "Per-Centre" ? (
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-[#374151]">
+                          Number of Centres (billed upfront)
                         </label>
                         <input
                           type="number"
-                          min="0"
-                          value={paymentAmount}
-                          onChange={(e) => setPaymentAmount(e.target.value)}
+                          min="1"
+                          value={purchasedCentres}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPurchasedCentres(val);
+                            const p = activePlans.find((item) => item.id === selectedPlanId);
+                            if (p) {
+                              const unit =
+                                billingCycle === "Yearly"
+                                  ? Number(p.yearly_price ?? 0)
+                                  : Number(p.monthly_price ?? 0);
+                              setPaymentAmount(String(unit * Math.max(1, Number(val) || 1)));
+                            }
+                          }}
                           className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-medium text-[#374151]">
-                          Reference
-                        </label>
-                        <input
-                          type="text"
-                          value={paymentReference}
-                          onChange={(e) => setPaymentReference(e.target.value)}
-                          placeholder="UPI / Ref #"
-                          className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
-                        />
+                    ) : null}
+
+                    {!isTrialPlan && recordPaymentNow ? (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-[#374151]">
+                            Amount (₹)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={paymentAmount}
+                            onChange={(e) => setPaymentAmount(e.target.value)}
+                            className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-[#374151]">
+                            Reference
+                          </label>
+                          <input
+                            type="text"
+                            value={paymentReference}
+                            onChange={(e) => setPaymentReference(e.target.value)}
+                            placeholder="UPI / Ref #"
+                            className="border-input h-9 w-full rounded-lg border bg-white px-2.5 text-xs"
+                          />
+                        </div>
                       </div>
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
+                    ) : null}
+                  </>
+                ) : null}
               </div>
             </div>
             <DialogFooter>
@@ -1161,7 +1166,7 @@ export function OrganisationsView() {
                 <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-[#374151] shadow-xs">
                   {subOrg?.has_active_subscription
                     ? subOrg.subscription_status
-                    : subOrg?.subscription_status ?? "No Active Plan"}
+                    : (subOrg?.subscription_status ?? "No Active Plan")}
                 </span>
               </div>
               <div className="mt-1 text-xs text-[#6B7280]">
@@ -1180,14 +1185,13 @@ export function OrganisationsView() {
                       : 1;
                   const computedTotal = unitRate * multiplier;
                   const baseExpiry = subOrg.expires_at ? new Date(subOrg.expires_at) : new Date();
-                  const effectiveBase =
-                    baseExpiry.getTime() > Date.now() ? baseExpiry : new Date();
+                  const effectiveBase = baseExpiry.getTime() > Date.now() ? baseExpiry : new Date();
                   const nextRenewal = new Date(
                     effectiveBase.getTime() + (isYearly ? 365 : 30) * 24 * 60 * 60 * 1000
                   );
 
                   return (
-                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 border-t border-[#E5E7EB] pt-3 text-xs">
+                    <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-[#E5E7EB] pt-3 text-xs sm:grid-cols-2">
                       <div>
                         <div className="text-[#6B7280]">Current Plan</div>
                         <div className="font-semibold text-[#111827]">
@@ -1301,7 +1305,8 @@ export function OrganisationsView() {
                   </div>
                 </div>
 
-                {activePlans.find((item) => item.id === subPlanId)?.pricing_model === "Per-Centre" ? (
+                {activePlans.find((item) => item.id === subPlanId)?.pricing_model ===
+                "Per-Centre" ? (
                   <div>
                     <label className="mb-1 block text-xs font-medium text-[#374151]">
                       Number of Centres (billed upfront)
@@ -1431,7 +1436,7 @@ export function OrganisationsView() {
           </DialogHeader>
           {viewOrg ? (
             <div className="space-y-4 text-sm">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-xl bg-[#F9FAFB] p-4">
+              <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#F9FAFB] p-4 sm:grid-cols-2">
                 <div>
                   <div className="text-xs text-[#6B7280]">Code</div>
                   <div className="font-semibold text-[#111827]">{viewOrg.code}</div>
@@ -1486,7 +1491,10 @@ export function OrganisationsView() {
                     setSubPlanId(defaultPlan?.id ?? "");
                     setSubCycle(defaultCycle);
                     setSubIsTrial(false);
-                    const initialCentres = Math.max(1, target.purchased_centres ?? target.centres_used);
+                    const initialCentres = Math.max(
+                      1,
+                      target.purchased_centres ?? target.centres_used
+                    );
                     setSubPurchasedCentres(String(initialCentres));
                     const baseRate =
                       defaultCycle === "Yearly"
@@ -1496,8 +1504,7 @@ export function OrganisationsView() {
                               Number(target.monthly_price ?? defaultPlan?.monthly_price ?? 99) * 12
                           )
                         : Number(target.monthly_price ?? defaultPlan?.monthly_price ?? 99);
-                    const computed =
-                      model === "Per-Centre" ? baseRate * initialCentres : baseRate;
+                    const computed = model === "Per-Centre" ? baseRate * initialCentres : baseRate;
                     setSubPayAmount(String(computed));
                     setSubPayRef(`PAY-${Date.now().toString().slice(-6)}`);
                   }}
@@ -1508,7 +1515,9 @@ export function OrganisationsView() {
                 <button
                   type="button"
                   onClick={() =>
-                    router.push(`/superadmin/centres?organisation=${encodeURIComponent(viewOrg.name)}`)
+                    router.push(
+                      `/superadmin/centres?organisation=${encodeURIComponent(viewOrg.name)}`
+                    )
                   }
                   className="h-10 rounded-lg bg-[#104D45] px-4 text-sm font-semibold text-white"
                 >

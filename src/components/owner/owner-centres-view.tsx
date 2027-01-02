@@ -220,38 +220,40 @@ export function OwnerCentresView() {
         <OwnerHeader activeTab="centres" />
 
         {/* Page Title & Add Button */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#111827]">Centres</h1>
+        <div className="flex items-center justify-between gap-2 pt-1 sm:gap-4">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl lg:text-[28px]">
+            Centres
+          </h1>
 
           {isOwner ? (
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#104D45] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0D4039] sm:h-10 sm:gap-2 sm:px-5 sm:text-sm"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>Add Centre</span>
             </button>
           ) : null}
         </div>
 
         {/* Status Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setActiveTab("ALL")}
             className={
               activeTab === "ALL"
-                ? "inline-flex items-center gap-2 rounded-full bg-[#104D45] px-4 py-2 text-sm font-semibold text-white shadow-2xs"
-                : "inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#104D45] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+                : "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             }
           >
             <span>All Centres</span>
             <span
               className={
                 activeTab === "ALL"
-                  ? "rounded-full bg-[#9EE647] px-2 py-0.5 text-xs font-bold text-[#111827]"
-                  : "rounded-full bg-[#E5F9D4] px-2 py-0.5 text-xs font-bold text-[#166534]"
+                  ? "rounded-full bg-[#9EE647] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2 sm:text-xs"
+                  : "rounded-full bg-[#E5F9D4] px-1.5 py-0.5 text-[11px] font-bold text-[#166534] sm:px-2 sm:text-xs"
               }
             >
               {totalCount}
@@ -263,16 +265,16 @@ export function OwnerCentresView() {
             onClick={() => setActiveTab("Active")}
             className={
               activeTab === "Active"
-                ? "inline-flex items-center gap-2 rounded-full bg-[#104D45] px-4 py-2 text-sm font-semibold text-white shadow-2xs"
-                : "inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#104D45] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+                : "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             }
           >
             <span>Active</span>
             <span
               className={
                 activeTab === "Active"
-                  ? "rounded-full bg-[#9EE647] px-2 py-0.5 text-xs font-bold text-[#111827]"
-                  : "rounded-full bg-[#E5F9D4] px-2 py-0.5 text-xs font-bold text-[#166534]"
+                  ? "rounded-full bg-[#9EE647] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2 sm:text-xs"
+                  : "rounded-full bg-[#E5F9D4] px-1.5 py-0.5 text-[11px] font-bold text-[#166534] sm:px-2 sm:text-xs"
               }
             >
               {activeCount}
@@ -284,16 +286,16 @@ export function OwnerCentresView() {
             onClick={() => setActiveTab("Inactive")}
             className={
               activeTab === "Inactive"
-                ? "inline-flex items-center gap-2 rounded-full bg-[#104D45] px-4 py-2 text-sm font-semibold text-white shadow-2xs"
-                : "inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#104D45] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+                : "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             }
           >
             <span>Inactive</span>
             <span
               className={
                 activeTab === "Inactive"
-                  ? "rounded-full bg-[#9EE647] px-2 py-0.5 text-xs font-bold text-[#111827]"
-                  : "rounded-full bg-[#E5F9D4] px-2 py-0.5 text-xs font-bold text-[#166534]"
+                  ? "rounded-full bg-[#9EE647] px-1.5 py-0.5 text-[11px] font-bold text-[#111827] sm:px-2 sm:text-xs"
+                  : "rounded-full bg-[#E5F9D4] px-1.5 py-0.5 text-[11px] font-bold text-[#166534] sm:px-2 sm:text-xs"
               }
             >
               {inactiveCount}
@@ -302,15 +304,15 @@ export function OwnerCentresView() {
         </div>
 
         {/* Search & Filter Row */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[260px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E5E7EB]/80 bg-white p-2.5 shadow-xs sm:gap-3 sm:rounded-3xl sm:p-3.5">
+          <div className="relative min-w-0 basis-full lg:min-w-[260px] lg:flex-1 lg:basis-auto">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280] sm:left-4 sm:h-4 sm:w-4" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search centre name, code or location"
-              className="h-10 w-full rounded-full border border-[#E5E7EB] bg-white pr-4 pl-10 text-sm text-[#111827] shadow-2xs outline-none focus:border-[#104D45]"
+              className="h-9 w-full rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pr-3 pl-8 text-xs text-[#111827] outline-none focus:border-[#104D45] focus:bg-white sm:h-10 sm:pr-4 sm:pl-10 sm:text-sm"
             />
           </div>
 
@@ -318,10 +320,10 @@ export function OwnerCentresView() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 min-w-[140px] items-center justify-between gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:min-w-[140px] sm:flex-none sm:justify-between sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span>{activeTab === "ALL" ? "Status" : activeTab}</span>
-                <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                <span className="truncate">{activeTab === "ALL" ? "Status" : activeTab}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -343,15 +345,15 @@ export function OwnerCentresView() {
                 void refetch();
               }
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#104D45] px-5 text-sm font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039]"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#104D45] px-3 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#0D4039] sm:h-10 sm:flex-none sm:gap-2 sm:px-5 sm:text-sm"
           >
-            <Filter className="h-4 w-4 text-[#9EE647]" />
+            <Filter className="h-3.5 w-3.5 shrink-0 text-[#9EE647] sm:h-4 sm:w-4" />
             <span>{searchInput || activeTab !== "ALL" ? "Clear Filter" : "Filter"}</span>
           </button>
         </div>
 
         {/* Centres Table Card */}
-        <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-6 shadow-xs">
+        <div className="rounded-2xl border border-[#E5E7EB]/80 bg-white p-3.5 shadow-xs sm:rounded-3xl sm:p-6">
           {isError ? (
             <div className="py-10 text-center">
               <p className="text-sm font-medium text-[#991B1B]">Unable to load centres.</p>

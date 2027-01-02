@@ -322,7 +322,7 @@ export function OwnerCustomersView() {
         </div>
 
         {/* 3 Type Filter Pills */}
-        <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
+        <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [-ms-overflow-style:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: "ALL", label: "All Customers", count: data?.all_count ?? 0 },
@@ -415,7 +415,9 @@ export function OwnerCustomersView() {
                 type="button"
                 className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#111827] shadow-2xs hover:bg-[#F9FAFB] sm:h-10 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <span className="truncate">{consentFilter === "ALL" ? "Reminder Consent" : consentFilter}</span>
+                <span className="truncate">
+                  {consentFilter === "ALL" ? "Reminder Consent" : consentFilter}
+                </span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280] sm:h-4 sm:w-4" />
               </button>
             </DropdownMenuTrigger>
@@ -1077,9 +1079,7 @@ export function OwnerCustomersView() {
                       <td className="px-3 py-2.5 font-medium text-[#111827]">
                         {formatDate(rec.tested_at)}
                       </td>
-                      <td className="px-3 py-2.5 font-semibold text-[#104D45]">
-                        {rec.rc_number}
-                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-[#104D45]">{rec.rc_number}</td>
                       <td className="px-3 py-2.5 text-[#374151]">
                         {rec.vehicle_type} · {rec.bs_norm}
                       </td>

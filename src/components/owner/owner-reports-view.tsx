@@ -211,7 +211,7 @@ export function OwnerReportsView() {
         </div>
 
         {/* Sub-Tabs Row */}
-        <div className="flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl bg-[#EAECEF]/70 p-1 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:w-fit sm:gap-1.5 sm:rounded-full [&::-webkit-scrollbar]:hidden">
+        <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1 overflow-x-auto rounded-2xl bg-[#EAECEF]/70 p-1 whitespace-nowrap [-ms-overflow-style:none] sm:w-fit sm:gap-1.5 sm:rounded-full [&::-webkit-scrollbar]:hidden">
           {SUB_TABS.map((tab) => {
             const isActive = tab === subTab;
             return (
@@ -360,7 +360,7 @@ export function OwnerReportsView() {
             {/* 4 KPI Cards */}
             <div className="space-y-1.5">
               <div className="relative">
-                <div className="grid snap-x snap-mandatory auto-cols-[minmax(175px,72%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+                <div className="grid snap-x snap-mandatory [scrollbar-width:none] auto-cols-[minmax(175px,72%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] sm:grid-flow-row sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
                   {/* PUC Tests */}
                   <div className="flex min-w-0 snap-start items-center gap-3 rounded-2xl border border-[#C6EFA4] bg-gradient-to-br from-[#EAF9D6] to-[#DCF6BC] p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B3E57E] bg-white/70 text-[#104D45] sm:h-12 sm:w-12 sm:rounded-2xl">

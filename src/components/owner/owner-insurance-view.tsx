@@ -7,6 +7,7 @@ import {
   Building2,
   Calendar,
   Check,
+  CheckCircle2,
   ChevronDown,
   Clock,
   Download,
@@ -17,9 +18,10 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import {
   Bar,
@@ -59,12 +61,15 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/features/auth/hooks/use-auth";
 import {
+  useAddEnquiryActivity,
+  useAskInsuranceAi,
   useCreateInsuranceEnquiry,
   useCreateInsurancePolicy,
   useOwnerInsurance,
   useOwnerSubscriptionStatus,
   useUpdateInsuranceEnquiryStatus,
 } from "@/features/owner/hooks/use-owner";
+import type { InsuranceEnquiry, InsuranceEnquiryStatus } from "@/features/owner/types/owner.types";
 import { ownerService } from "@/features/owner/services/owner.service";
 import { cn, formatDate, normalizeRcNumber } from "@/lib/utils";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
@@ -87,16 +92,22 @@ export function OwnerInsuranceView({
 } = {}) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryEnquiryId = searchParams.get("enquiryId");
+  const queryPolicyId = searchParams.get("policyId");
   const { data: user, isLoading: isSessionLoading } = useSession();
   const isStaff = user?.desk_role === "Operator";
+  const canRenewPolicy = !isStaff || Boolean(user?.can_renew_insurance);
   const subQuery = useOwnerSubscriptionStatus(Boolean(user && !user.is_superadmin));
 
   const visibleSubTabs = React.useMemo(
     () =>
-      isStaff
-        ? INSURANCE_SUB_TABS.filter((t) => t !== "Policies" && t !== "Reports")
-        : INSURANCE_SUB_TABS,
-    [isStaff]
+      INSURANCE_SUB_TABS.filter((t) => {
+        if (isStaff && t === "Reports") return false;
+        if (!canRenewPolicy && t === "Policies") return false;
+        return true;
+      }),
+    [isStaff, canRenewPolicy]
   );
 
   const [subTab, setSubTab] = React.useState<InsuranceSubTab>(initialTab);
@@ -106,11 +117,13 @@ export function OwnerInsuranceView({
   }, [initialTab]);
 
   const navigateToTab = React.useCallback(
-    (tab: InsuranceSubTab) => {
+    (tab: InsuranceSubTab, query?: Record<string, string>) => {
       setIsAddingPolicy(false);
       setSubTab(tab);
-      const targetRoute = INSURANCE_TAB_ROUTES[tab];
-      if (pathname !== targetRoute) {
+      const baseRoute = INSURANCE_TAB_ROUTES[tab];
+      const qs = query ? `?${new URLSearchParams(query).toString()}` : "";
+      const targetRoute = `${baseRoute}${qs}`;
+      if (pathname !== baseRoute || qs) {
         router.push(targetRoute);
       }
     },
@@ -167,7 +180,7 @@ export function OwnerInsuranceView({
     } else if (
       !isSessionLoading &&
       user?.desk_role === "Operator" &&
-      (initialTab === "Policies" || initialTab === "Reports")
+      (initialTab === "Reports" || (initialTab === "Policies" && !user?.can_renew_insurance))
     ) {
       router.replace("/desk/insurance");
     }
@@ -176,7 +189,37 @@ export function OwnerInsuranceView({
   const { data: ins, isLoading, isError, refetch } = useOwnerInsurance(selectedCentreId);
   const createEnquiryMutation = useCreateInsuranceEnquiry();
   const updateEnquiryStatusMutation = useUpdateInsuranceEnquiryStatus();
+  const addActivityMutation = useAddEnquiryActivity();
   const createPolicyMutation = useCreateInsurancePolicy();
+  const askAiMutation = useAskInsuranceAi();
+
+  // Follow-up detail & update modal state
+  const [selectedFollowup, setSelectedFollowup] = React.useState<InsuranceEnquiry | null>(null);
+  const [followupKind, setFollowupKind] = React.useState<"call" | "whatsapp" | "note">("call");
+  const [followupOutcome, setFollowupOutcome] = React.useState<InsuranceEnquiryStatus>("Contacted");
+  const [followupLostReason, setFollowupLostReason] = React.useState("Price too high");
+  const [followupNextDate, setFollowupNextDate] = React.useState("");
+  const [followupNextTime, setFollowupNextTime] = React.useState("10:30");
+  const [followupNotes, setFollowupNotes] = React.useState("");
+
+  const openFollowupModal = React.useCallback((enq: InsuranceEnquiry) => {
+    setSelectedFollowup(enq);
+    setFollowupKind("call");
+    setFollowupOutcome(
+      enq.status === "New" || enq.status === "Follow-up" ? "Contacted" : enq.status
+    );
+    setFollowupLostReason(enq.lost_reason || "Price too high");
+    setFollowupNextDate("");
+    setFollowupNextTime("10:30");
+    setFollowupNotes("");
+  }, []);
+
+  const [aiQuestion, setAiQuestion] = React.useState("");
+  const [aiAnswer, setAiAnswer] = React.useState<{
+    answer: string;
+    engine: string;
+    highlights: string[];
+  } | null>(null);
 
   const centres = React.useMemo(() => ins?.centres ?? [], [ins?.centres]);
   const activeCentre = centres.find((c) => c.id === selectedCentreId);
@@ -400,7 +443,9 @@ export function OwnerInsuranceView({
                     className="inline-flex h-9 max-w-[180px] items-center justify-between gap-1.5 rounded-full border border-[#C6EFA4] bg-[#E5F9D4]/80 px-3 text-xs font-medium text-[#111827] hover:bg-[#DCF7C5] sm:h-10 sm:max-w-none sm:gap-2 sm:px-4 sm:text-sm"
                   >
                     <Building2 className="h-3.5 w-3.5 shrink-0 text-[#104D45] sm:h-4 sm:w-4" />
-                    <span className="truncate">{activeCentre ? activeCentre.name : "All Centres"}</span>
+                    <span className="truncate">
+                      {activeCentre ? activeCentre.name : "All Centres"}
+                    </span>
                     <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#4B5563] sm:h-4 sm:w-4" />
                   </button>
                 </DropdownMenuTrigger>
@@ -629,26 +674,49 @@ export function OwnerInsuranceView({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setAddPolicyPrefill({
-                    centreId:
-                      selectedCentreId !== "all" ? selectedCentreId : (centres[0]?.id ?? ""),
-                  });
-                  setIsAddingPolicy(true);
-                }}
-                className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full bg-[#104D45] px-2 text-[11px] font-semibold whitespace-nowrap text-white shadow-2xs hover:bg-[#0D4039] sm:h-10 sm:w-auto sm:gap-1.5 sm:px-5 sm:text-sm"
-              >
-                <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                <span>Add Policy</span>
-              </button>
+              {canRenewPolicy ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddPolicyPrefill({
+                      centreId:
+                        selectedCentreId !== "all" ? selectedCentreId : (centres[0]?.id ?? ""),
+                    });
+                    setIsAddingPolicy(true);
+                  }}
+                  className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full bg-[#104D45] px-2 text-[11px] font-semibold whitespace-nowrap text-white shadow-2xs hover:bg-[#0D4039] sm:h-10 sm:w-auto sm:gap-1.5 sm:px-5 sm:text-sm"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  <span>Add Policy</span>
+                </button>
+              ) : null}
             </div>
           )}
         </div>
 
+        {/* Owner Red Alerts Strip */}
+        {!isStaff && (ins?.alerts?.length ?? 0) > 0 && !isAddingPolicy ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {ins?.alerts.map((alert) => (
+              <button
+                key={alert.id}
+                type="button"
+                onClick={() => navigateToTab(alert.target_tab)}
+                className={
+                  alert.severity === "critical"
+                    ? "inline-flex items-center gap-2 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-1.5 text-xs font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                    : "inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-1.5 text-xs font-semibold text-[#92400E] transition-colors hover:bg-[#FEF3C7]"
+                }
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span>{alert.title}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         {/* Sub-Tabs */}
-        <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-[#EAECEF]/70 p-1 whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] sm:w-fit sm:rounded-full [&::-webkit-scrollbar]:hidden">
+        <div className="flex w-full max-w-full [scrollbar-width:none] items-center gap-1.5 overflow-x-auto rounded-2xl bg-[#EAECEF]/70 p-1 whitespace-nowrap [-ms-overflow-style:none] sm:w-fit sm:rounded-full [&::-webkit-scrollbar]:hidden">
           {visibleSubTabs.map((tab) => {
             const isActive = tab === subTab;
             return (
@@ -702,8 +770,8 @@ export function OwnerInsuranceView({
                 <div
                   className={
                     isStaff
-                      ? "grid snap-x snap-mandatory auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
-                      : "grid snap-x snap-mandatory auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid-flow-row sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+                      ? "grid snap-x snap-mandatory [scrollbar-width:none] auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] sm:grid-flow-row sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+                      : "grid snap-x snap-mandatory [scrollbar-width:none] auto-cols-[minmax(175px,74%)] grid-flow-col gap-3 overflow-x-auto pr-6 pb-1 [-ms-overflow-style:none] sm:grid-flow-row sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pr-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
                   }
                 >
                   {/* Open Enquiries (Lime Gradient) */}
@@ -760,7 +828,9 @@ export function OwnerInsuranceView({
                         </span>
                       </div>
                       <div className="my-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
-                        {isLoading ? "—" : (ins?.active_policies_count ?? 0).toLocaleString("en-IN")}
+                        {isLoading
+                          ? "—"
+                          : (ins?.active_policies_count ?? 0).toLocaleString("en-IN")}
                       </div>
                       <div>
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
@@ -782,7 +852,9 @@ export function OwnerInsuranceView({
                       </span>
                     </div>
                     <div className="my-2.5 text-2xl font-bold tracking-tight text-[#111827] lg:my-3 lg:text-[34px]">
-                      {isLoading ? "—" : (ins?.upcoming_renewals_count ?? 0).toLocaleString("en-IN")}
+                      {isLoading
+                        ? "—"
+                        : (ins?.upcoming_renewals_count ?? 0).toLocaleString("en-IN")}
                     </div>
                     <div>
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9D4] px-2.5 py-1 text-[11px] font-semibold text-[#166534] lg:gap-1.5 lg:px-3 lg:text-xs">
@@ -803,79 +875,230 @@ export function OwnerInsuranceView({
               </div>
             </div>
 
+            {/* Owner Command Center: Daily Summary + Ask AI Assistant */}
+            {!isStaff ? (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                {/* Daily Summary & Commission */}
+                <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:p-5 lg:col-span-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#111827] sm:text-base">
+                      Today&apos;s Team Digest
+                    </h2>
+                    <span className="rounded-full bg-[#E5F9D4] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
+                      Commission: ₹{(ins?.total_commission_earned ?? 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-2xl bg-[#F9FAFB] p-2.5">
+                      <div className="text-lg font-bold text-[#111827]">
+                        {ins?.daily_summary?.calls_today ?? 0}
+                      </div>
+                      <div className="text-[11px] text-[#6B7280]">Calls</div>
+                    </div>
+                    <div className="rounded-2xl bg-[#F9FAFB] p-2.5">
+                      <div className="text-lg font-bold text-[#111827]">
+                        {ins?.daily_summary?.whatsapp_today ?? 0}
+                      </div>
+                      <div className="text-[11px] text-[#6B7280]">WhatsApp</div>
+                    </div>
+                    <div className="rounded-2xl bg-[#F9FAFB] p-2.5">
+                      <div className="text-lg font-bold text-[#111827]">
+                        {ins?.daily_summary?.quotes_today ?? 0}
+                      </div>
+                      <div className="text-[11px] text-[#6B7280]">Quotes</div>
+                    </div>
+                    <div className="rounded-2xl bg-[#F9FAFB] p-2.5">
+                      <div className="text-lg font-bold text-[#166534]">
+                        {ins?.daily_summary?.converted_today ?? 0}
+                      </div>
+                      <div className="text-[11px] text-[#6B7280]">Converted</div>
+                    </div>
+                    <div className="rounded-2xl bg-[#F9FAFB] p-2.5">
+                      <div className="text-lg font-bold text-[#111827]">
+                        {ins?.daily_summary?.new_enquiries_today ?? 0}
+                      </div>
+                      <div className="text-[11px] text-[#6B7280]">New Leads</div>
+                    </div>
+                    <div className="rounded-2xl bg-[#FEF2F2] p-2.5">
+                      <div className="text-lg font-bold text-[#991B1B]">
+                        {ins?.daily_summary?.overdue_now ?? 0}
+                      </div>
+                      <div className="text-[11px] text-[#991B1B]">Overdue</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Ask AI Assistant */}
+                <div className="rounded-3xl border border-[#C6EFA4] bg-gradient-to-br from-[#F7FDE8] to-white p-4 shadow-xs sm:p-5 lg:col-span-7">
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#104D45] text-[#9EE647]">
+                        <Sparkles className="h-3.5 w-3.5" />
+                      </span>
+                      <h2 className="text-sm font-bold text-[#111827] sm:text-base">
+                        Ask Insurance AI
+                      </h2>
+                    </div>
+                    {aiAnswer ? (
+                      <span className="rounded-full bg-[#E5F9D4] px-2.5 py-0.5 text-[10px] font-semibold text-[#166534]">
+                        {aiAnswer.engine === "gemini" ? "Gemini AI" : "Smart Query Engine"}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!aiQuestion.trim()) return;
+                      const res = await askAiMutation.mutateAsync({
+                        question: aiQuestion.trim(),
+                        centre_id: selectedCentreId !== "all" ? selectedCentreId : null,
+                      });
+                      setAiAnswer(res);
+                    }}
+                    className="flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={aiQuestion}
+                      onChange={(e) => setAiQuestion(e.target.value)}
+                      placeholder="Ask in English or Manglish (e.g. Overdue ethra?)"
+                      className="h-10 min-w-0 flex-1 rounded-full border border-[#D1D5DB] bg-white px-4 text-xs text-[#111827] outline-none focus:border-[#104D45] sm:text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={askAiMutation.isPending}
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#104D45] px-4 text-xs font-semibold text-white hover:bg-[#0D4039] disabled:opacity-60 sm:text-sm"
+                    >
+                      {askAiMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      <span>Ask</span>
+                    </button>
+                  </form>
+
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {[
+                      "Overdue follow-ups?",
+                      "Staff performance?",
+                      "Owner commission?",
+                      "Lost reasons?",
+                      "Unassigned urgent?",
+                    ].map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={async () => {
+                          setAiQuestion(chip);
+                          const res = await askAiMutation.mutateAsync({
+                            question: chip,
+                            centre_id: selectedCentreId !== "all" ? selectedCentreId : null,
+                          });
+                          setAiAnswer(res);
+                        }}
+                        className="rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#374151] hover:bg-[#F3F4F6]"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+
+                  {aiAnswer ? (
+                    <div className="mt-3 rounded-2xl border border-[#E5E7EB] bg-white p-3 text-xs leading-relaxed text-[#111827] sm:text-sm">
+                      <p>{aiAnswer.answer}</p>
+                      {aiAnswer.highlights.length > 0 ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {aiAnswer.highlights.map((h) => (
+                            <span
+                              key={h}
+                              className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#104D45]"
+                            >
+                              {h}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
             {/* Middle Row: Conversion Chart + Today's Pending Follow-ups */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
               {/* Enquiry Conversion (hidden for staff and small screens) */}
               {!isStaff ? (
                 <div className="hidden min-w-0 flex-col justify-between rounded-3xl border border-[#E5E7EB]/80 bg-white p-4 shadow-xs sm:flex sm:p-6 lg:col-span-5">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-[#111827]">Enquiry Conversion</h2>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
-                    Monthly
-                    <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
-                  </span>
-                </div>
+                  <div className="mb-4 flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-[#111827]">Enquiry Conversion</h2>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-medium text-[#374151]">
+                      Monthly
+                      <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                    </span>
+                  </div>
 
-                <div className="h-[240px] w-full">
-                  {isLoading ? (
-                    <Skeleton className="h-full w-full rounded-2xl" />
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart
-                        data={ins?.conversion_series ?? []}
-                        margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                        <XAxis
-                          dataKey="month"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fill: "#6B7280", fontSize: 12 }}
-                        />
-                        <YAxis
-                          axisLine={false}
-                          tickLine={false}
-                          allowDecimals={false}
-                          tick={{ fill: "#6B7280", fontSize: 12 }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            borderRadius: "12px",
-                            borderColor: "#E5E7EB",
-                            fontSize: "12px",
-                          }}
-                        />
-                        <Bar
-                          dataKey="enquiries"
-                          name="Enquiries"
-                          fill="#9EE647"
-                          radius={[8, 8, 0, 0]}
-                          maxBarSize={36}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="converted"
-                          name="Converted"
-                          stroke="#104D45"
-                          strokeWidth={2.5}
-                          dot={{ r: 4, fill: "#FFFFFF", stroke: "#104D45", strokeWidth: 2 }}
-                        />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
+                  <div className="h-[240px] w-full">
+                    {isLoading ? (
+                      <Skeleton className="h-full w-full rounded-2xl" />
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart
+                          data={ins?.conversion_series ?? []}
+                          margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                          <XAxis
+                            dataKey="month"
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fill: "#6B7280", fontSize: 12 }}
+                          />
+                          <YAxis
+                            axisLine={false}
+                            tickLine={false}
+                            allowDecimals={false}
+                            tick={{ fill: "#6B7280", fontSize: 12 }}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              borderRadius: "12px",
+                              borderColor: "#E5E7EB",
+                              fontSize: "12px",
+                            }}
+                          />
+                          <Bar
+                            dataKey="enquiries"
+                            name="Enquiries"
+                            fill="#9EE647"
+                            radius={[8, 8, 0, 0]}
+                            maxBarSize={36}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="converted"
+                            name="Converted"
+                            stroke="#104D45"
+                            strokeWidth={2.5}
+                            dot={{ r: 4, fill: "#FFFFFF", stroke: "#104D45", strokeWidth: 2 }}
+                          />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
 
-                <div className="mt-4 flex items-center justify-center gap-6 text-xs font-medium text-[#4B5563]">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="h-2.5 w-5 rounded-sm bg-[#9EE647]" />
-                    Enquiries
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full border-2 border-[#104D45] bg-white" />
-                    Converted
-                  </span>
+                  <div className="mt-4 flex items-center justify-center gap-6 text-xs font-medium text-[#4B5563]">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2.5 w-5 rounded-sm bg-[#9EE647]" />
+                      Enquiries
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full border-2 border-[#104D45] bg-white" />
+                      Converted
+                    </span>
+                  </div>
                 </div>
-              </div>
               ) : null}
 
               {/* Today's Pending Follow-ups */}
@@ -922,9 +1145,16 @@ export function OwnerInsuranceView({
                         </tr>
                       ) : (
                         (ins?.pending_followups ?? []).map((enq) => (
-                          <tr key={enq.id} className="hover:bg-[#F9FAFB]">
+                          <tr
+                            key={enq.id}
+                            onClick={() => openFollowupModal(enq)}
+                            className="cursor-pointer transition-colors hover:bg-[#F9FAFB]"
+                          >
                             <td className="py-3 pr-3 font-medium text-[#111827]">
-                              {enq.customer_name}
+                              <div>{enq.customer_name}</div>
+                              <div className="text-[11px] font-normal text-[#6B7280]">
+                                {enq.customer_phone}
+                              </div>
                             </td>
                             <td className="py-3 pr-3 text-[#374151]">{enq.rc_number}</td>
                             <td className="py-3 pr-3 text-[#4B5563]">{enq.centre_name}</td>
@@ -941,18 +1171,32 @@ export function OwnerInsuranceView({
                               )}
                             </td>
                             <td className="py-3 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
+                              <div
+                                className="flex items-center justify-end gap-1.5"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => openFollowupModal(enq)}
+                                  className="inline-flex h-7 items-center gap-1 rounded-full bg-[#104D45] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#0B3B35]"
+                                  title="Open details & update follow-up"
+                                >
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  <span>Update</span>
+                                </button>
                                 <a
                                   href={`https://wa.me/${enq.customer_phone.replace(/\D/g, "")}`}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E5F9D4] hover:bg-[#D5F5BC]"
+                                  title="WhatsApp"
                                 >
                                   <WhatsAppIcon className="h-3.5 w-3.5" />
                                 </a>
                                 <a
                                   href={`tel:${enq.customer_phone}`}
-                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151]"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]"
+                                  title="Call"
                                 >
                                   <Phone className="h-3.5 w-3.5" />
                                 </a>
@@ -1052,7 +1296,8 @@ export function OwnerInsuranceView({
             staffNames={ins?.staff_names ?? []}
             selectedCentreId={selectedCentreId}
             onSelectCentreId={setSelectedCentreId}
-            initialSelectedEnquiryId={jumpEnquiryId}
+            initialSelectedEnquiryId={jumpEnquiryId ?? queryEnquiryId}
+            canRenewPolicy={canRenewPolicy}
             onConvertToPolicy={(enq) => {
               setAddPolicyPrefill({
                 enquiryId: enq.id,
@@ -1073,7 +1318,7 @@ export function OwnerInsuranceView({
             centres={centres}
             selectedCentreId={selectedCentreId}
             onSelectCentreId={setSelectedCentreId}
-            initialViewingPolicyId={jumpPolicyId}
+            initialViewingPolicyId={jumpPolicyId ?? queryPolicyId}
             onCreateRenewalEnquiry={(pol) => {
               setEnqCentreId(pol.centre_id);
               setEnqRc(pol.rc_number);
@@ -1094,7 +1339,7 @@ export function OwnerInsuranceView({
             onSelectCentreId={setSelectedCentreId}
             onViewEnquiry={(enq) => {
               setJumpEnquiryId(enq.id);
-              navigateToTab("Enquiries");
+              navigateToTab("Enquiries", { enquiryId: enq.id });
             }}
             onNewEnquiry={(pol) => {
               setEnqCentreId(pol.centre_id);
@@ -1107,7 +1352,7 @@ export function OwnerInsuranceView({
             }}
             onViewPolicy={(pol) => {
               setJumpPolicyId(pol.id);
-              navigateToTab("Policies");
+              navigateToTab("Policies", { policyId: pol.id });
             }}
             onExportCsv={(rows) => {
               if (rows.length === 0) {
@@ -1162,8 +1407,10 @@ export function OwnerInsuranceView({
             onJumpToRenewals={() => navigateToTab("Renewals")}
             onViewEnquiry={(enq) => {
               setJumpEnquiryId(enq.id);
-              navigateToTab("Enquiries");
+              navigateToTab("Enquiries", { enquiryId: enq.id });
             }}
+            totalCommissionEarned={ins?.total_commission_earned ?? 0}
+            lostReasonBreakdown={ins?.lost_reason_breakdown ?? []}
             deskRole={user.desk_role}
             currentUserName={user.name}
           />
@@ -1578,6 +1825,269 @@ export function OwnerInsuranceView({
               </button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Follow-up Detail & Update Modal */}
+      <Dialog
+        open={Boolean(selectedFollowup)}
+        onOpenChange={(open) => !open && setSelectedFollowup(null)}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[540px]">
+          <DialogHeader>
+            <DialogTitle className="flex flex-wrap items-center gap-2">
+              <span>{selectedFollowup?.customer_name}</span>
+              <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-xs font-semibold text-[#104D45]">
+                {selectedFollowup?.rc_number}
+              </span>
+              {selectedFollowup?.is_overdue ? (
+                <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#92400E]">
+                  Overdue
+                </span>
+              ) : (
+                <span className="rounded-full bg-[#E5F9D4] px-2.5 py-0.5 text-xs font-semibold text-[#166534]">
+                  {selectedFollowup?.status}
+                </span>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedFollowup?.centre_name} · {selectedFollowup?.enquiry_type} (
+              {selectedFollowup?.source})
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedFollowup ? (
+            <div className="space-y-4">
+              {/* Quick Customer Info & Contact */}
+              <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-xs">
+                <div>
+                  <span className="text-[#6B7280]">Phone:</span>{" "}
+                  <a
+                    href={`tel:${selectedFollowup.customer_phone}`}
+                    className="font-semibold text-[#104D45] hover:underline"
+                  >
+                    {selectedFollowup.customer_phone}
+                  </a>
+                </div>
+                <div>
+                  <span className="text-[#6B7280]">Assigned:</span>{" "}
+                  <span className="font-semibold text-[#111827]">
+                    {selectedFollowup.assigned_to ?? "Unassigned"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#6B7280]">Vehicle:</span>{" "}
+                  <span className="font-medium text-[#111827]">
+                    {[selectedFollowup.vehicle_type, selectedFollowup.fuel_type]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#6B7280]">Scheduled:</span>{" "}
+                  <span className="font-medium text-[#111827]">
+                    {selectedFollowup.followup_at
+                      ? formatDate(selectedFollowup.followup_at)
+                      : "Not set"}
+                  </span>
+                </div>
+                {selectedFollowup.notes ? (
+                  <div className="col-span-2 border-t border-[#E5E7EB] pt-2 text-[#374151]">
+                    <span className="font-semibold text-[#111827]">Notes: </span>
+                    {selectedFollowup.notes}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Recent Activities */}
+              {selectedFollowup.activities && selectedFollowup.activities.length > 0 ? (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-[#374151]">Recent Activity</p>
+                  <div className="max-h-32 space-y-1.5 overflow-y-auto rounded-xl border border-[#E5E7EB] bg-white p-2.5">
+                    {selectedFollowup.activities.slice(0, 5).map((act) => (
+                      <div
+                        key={act.id}
+                        className="border-b border-[#F3F4F6] pb-1.5 text-xs last:border-0 last:pb-0"
+                      >
+                        <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
+                          <span className="font-semibold text-[#104D45] uppercase">{act.kind}</span>
+                          <span>
+                            {act.actor} · {formatDate(act.created_at)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[#111827]">{act.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Follow-up Update Form */}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const noteText = followupNotes.trim() || `Follow-up updated (${followupOutcome})`;
+                  await addActivityMutation.mutateAsync({
+                    enquiryId: selectedFollowup.id,
+                    payload: {
+                      kind: followupKind,
+                      message: noteText,
+                      actor: user?.name ?? undefined,
+                    },
+                  });
+                  const nextIso =
+                    followupOutcome !== "Converted" &&
+                    followupOutcome !== "Lost" &&
+                    followupNextDate
+                      ? `${followupNextDate}T${followupNextTime || "10:30"}:00`
+                      : undefined;
+                  await updateEnquiryStatusMutation.mutateAsync({
+                    enquiryId: selectedFollowup.id,
+                    status: followupOutcome,
+                    followup_at: nextIso,
+                    lost_reason: followupOutcome === "Lost" ? followupLostReason : undefined,
+                  });
+                  setSelectedFollowup(null);
+                }}
+                className="space-y-3"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">
+                      Activity Type
+                    </label>
+                    <select
+                      value={followupKind}
+                      onChange={(e) =>
+                        setFollowupKind(e.target.value as "call" | "whatsapp" | "note")
+                      }
+                      className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                    >
+                      <option value="call">Phone Call</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="note">Note</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">
+                      Follow-up Outcome
+                    </label>
+                    <select
+                      value={followupOutcome}
+                      onChange={(e) => setFollowupOutcome(e.target.value as InsuranceEnquiryStatus)}
+                      className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                    >
+                      <option value="Contacted">Contacted</option>
+                      <option value="Quote Shared">Quote Shared</option>
+                      <option value="Follow-up">Follow-up Scheduled</option>
+                      <option value="Converted">Converted</option>
+                      <option value="Lost">Not Interested / Lost</option>
+                    </select>
+                  </div>
+                </div>
+
+                {followupOutcome === "Lost" ? (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[#374151]">
+                      Lost Reason <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      required
+                      value={followupLostReason}
+                      onChange={(e) => setFollowupLostReason(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                    >
+                      <option value="Price too high">Price too high</option>
+                      <option value="Renewed outside">Renewed outside</option>
+                      <option value="Vehicle sold">Vehicle sold</option>
+                      <option value="Not reachable">Not reachable</option>
+                      <option value="Not interested">Not interested</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                ) : null}
+
+                {followupOutcome !== "Converted" && followupOutcome !== "Lost" ? (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[#374151]">
+                        Next Follow-up Date (Optional)
+                      </label>
+                      <input
+                        type="date"
+                        value={followupNextDate}
+                        onChange={(e) => setFollowupNextDate(e.target.value)}
+                        className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[#374151]">Time</label>
+                      <input
+                        type="time"
+                        value={followupNextTime}
+                        onChange={(e) => setFollowupNextTime(e.target.value)}
+                        className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#374151]">
+                    Follow-up Details / Notes
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={followupNotes}
+                    onChange={(e) => setFollowupNotes(e.target.value)}
+                    placeholder="Enter call outcome, quoted amount, or customer response..."
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-sm outline-none focus:border-[#104D45] focus:bg-white"
+                  />
+                </div>
+
+                <DialogFooter className="flex-wrap gap-2 pt-1">
+                  {canRenewPolicy ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = selectedFollowup;
+                        setSelectedFollowup(null);
+                        setAddPolicyPrefill({
+                          centreId: target.centre_id,
+                          customerName: target.customer_name,
+                          customerPhone: target.customer_phone,
+                          rcNumber: target.rc_number,
+                          enquiryId: target.id,
+                        });
+                        setIsAddingPolicy(true);
+                      }}
+                      className="mr-auto h-10 rounded-full border border-[#104D45] px-4 text-xs font-semibold text-[#104D45] hover:bg-[#ECFCCB]"
+                    >
+                      Convert to Policy
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFollowup(null)}
+                    className="h-10 rounded-full border border-[#E5E7EB] px-4 text-sm font-medium text-[#374151]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      addActivityMutation.isPending || updateEnquiryStatusMutation.isPending
+                    }
+                    className="h-10 rounded-full bg-[#104D45] px-5 text-sm font-semibold text-white hover:bg-[#0B3B35] disabled:opacity-60"
+                  >
+                    {addActivityMutation.isPending || updateEnquiryStatusMutation.isPending
+                      ? "Updating..."
+                      : "Save & Update Follow-up"}
+                  </button>
+                </DialogFooter>
+              </form>
+            </div>
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>

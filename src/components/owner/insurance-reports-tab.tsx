@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type {
   InsuranceEnquiry,
+  InsuranceLostReasonPoint,
   InsurancePolicy,
   OwnerCentreOption,
 } from "@/features/owner/types/owner.types";
@@ -55,6 +56,8 @@ interface InsuranceReportsTabProps {
   onJumpToEnquiries: () => void;
   onJumpToRenewals: () => void;
   onViewEnquiry: (enquiry: InsuranceEnquiry) => void;
+  totalCommissionEarned?: number;
+  lostReasonBreakdown?: InsuranceLostReasonPoint[];
   deskRole?: "Owner" | "Manager" | "Operator" | null;
   currentUserName?: string;
 }
@@ -71,6 +74,8 @@ export function InsuranceReportsTab({
   onJumpToEnquiries,
   onJumpToRenewals,
   onViewEnquiry,
+  totalCommissionEarned = 0,
+  lostReasonBreakdown = [],
   deskRole,
   currentUserName,
 }: InsuranceReportsTabProps) {
@@ -689,6 +694,48 @@ export function InsuranceReportsTab({
                   <ChevronRight className="h-4 w-4 text-[#6B7280]" />
                 </button>
               </div>
+
+              {/* Lost Reason Analysis & Owner Commission */}
+              {lostReasonBreakdown.length > 0 || totalCommissionEarned > 0 ? (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <div className="rounded-3xl border border-[#C6EFA4] bg-gradient-to-br from-[#EAF9D6] to-[#DCF6BC] p-5 shadow-xs lg:col-span-4">
+                    <div className="text-xs font-semibold tracking-wide text-[#166534] uppercase">
+                      Owner Commission Earned
+                    </div>
+                    <div className="mt-2 text-3xl font-bold text-[#111827]">
+                      ₹{totalCommissionEarned.toLocaleString("en-IN")}
+                    </div>
+                    <p className="mt-1 text-xs text-[#374151]">
+                      Total commission recorded across policies (Owner-only metric).
+                    </p>
+                  </div>
+                  <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs lg:col-span-8">
+                    <h3 className="mb-3 text-sm font-bold text-[#111827]">Lost Reason Analysis</h3>
+                    {lostReasonBreakdown.length === 0 ? (
+                      <p className="text-xs text-[#6B7280]">No lost enquiries recorded yet.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {lostReasonBreakdown.map((item) => (
+                          <div
+                            key={item.reason}
+                            className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-xs"
+                          >
+                            <div>
+                              <div className="font-semibold text-[#111827]">{item.reason}</div>
+                              <div className="text-[11px] text-[#6B7280]">
+                                ₹{item.premium_lost.toLocaleString("en-IN")} premium lost
+                              </div>
+                            </div>
+                            <span className="rounded-full bg-[#FEE2E2] px-2.5 py-0.5 font-bold text-[#991B1B]">
+                              {item.count}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : null}
 
               {/* Staff Performance Table */}
               <div className="rounded-3xl border border-[#E5E7EB]/80 bg-white p-5 shadow-xs">
